@@ -154,10 +154,20 @@ describe('personLocation template', () => {
     const html = await renderPersonLocation({ enablePingCardsUpdate: true })
     const pingBody = html.match(/<template id="overlay-body-mdss-location">([\s\S]*?)<\/template>/)?.[1]
     const zoneBody = html.match(/<template id="overlay-body-mdss-restriction-zone">([\s\S]*?)<\/template>/)?.[1]
+    const zoneTitle = html.match(/<template id="overlay-title-mdss-restriction-zone">([\s\S]*?)<\/template>/)?.[1]
 
     expect(pingBody).not.toContain('overlay-title-mdss-restriction-zone')
+    expect(zoneTitle?.indexOf('data-zone-nav="previous"')).toBeLessThan(
+      zoneTitle?.indexOf('{{ restrictionZoneCardTitle }}'),
+    )
+    expect(zoneTitle?.indexOf('{{ restrictionZoneCardTitle }}')).toBeLessThan(
+      zoneTitle?.indexOf('data-zone-nav="next"'),
+    )
     expect(html).toContain('data-exclusion-zone-title="Exclusion zone"')
     expect(html).toContain('data-inclusion-zone-title="Inclusion zone"')
+    expect(html).toContain('.zone-details-popup__header {')
+    expect(html).toContain('justify-content: space-between;')
+    expect(html).toContain('transform: translateX(-50%);')
     expect(zoneBody).toContain('Date, time')
     expect(zoneBody).toContain('{{ restrictionZoneSchedule }}')
     expect(zoneBody).toContain('Address')

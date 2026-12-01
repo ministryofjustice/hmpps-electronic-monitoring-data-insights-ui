@@ -13,6 +13,7 @@ import Feature from 'ol/Feature'
 import VectorSource from 'ol/source/Vector'
 import VectorLayer from 'ol/layer/Vector'
 import { Interaction } from 'ol/interaction'
+import { Fill, Stroke } from 'ol/style'
 import BandedHeatmap from './controls/bandedHeatmap'
 import initialiseLocationDataView, { bindPointKeyboardNavigation } from './index'
 import * as utils from '../../utils/utils'
@@ -214,6 +215,10 @@ describe('initialiseLocationDataView', () => {
     const inclusionSource = jest.mocked(VectorSource).mock.results.at(-1)?.value
     expect(VectorLayer).toHaveBeenNthCalledWith(1, expect.objectContaining({ source: exclusionSource, visible: true }))
     expect(VectorLayer).toHaveBeenNthCalledWith(2, expect.objectContaining({ source: inclusionSource, visible: true }))
+    expect(Fill).toHaveBeenNthCalledWith(1, { color: 'rgba(255, 0, 0, 0.3)' })
+    expect(Stroke).toHaveBeenNthCalledWith(1, { color: 'rgba(255, 0, 0, 1)', width: 2 })
+    expect(Fill).toHaveBeenNthCalledWith(2, { color: 'rgba(111, 66, 193, 0.2)' })
+    expect(Stroke).toHaveBeenNthCalledWith(2, { color: 'rgba(111, 66, 193, 1)', width: 2 })
     const exclusionLayer = jest.mocked(VectorLayer).mock.results.at(-2)?.value
     const inclusionLayer = jest.mocked(VectorLayer).mock.results.at(-1)?.value
     expect(mockMap.addLayer).toHaveBeenCalledWith(exclusionLayer)

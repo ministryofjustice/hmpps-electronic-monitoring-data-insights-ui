@@ -392,8 +392,8 @@ const initialiseLocationDataView = () => {
     )
     const inclusionLayer = createRestrictionLayer(
       inclusionFeatures,
-      'rgba(0, 112, 84, 0.3)',
-      'rgba(0, 112, 84, 1)',
+      'rgba(111, 66, 193, 0.2)',
+      'rgba(111, 66, 193, 1)',
       mapControlState.inclusion,
     )
 
