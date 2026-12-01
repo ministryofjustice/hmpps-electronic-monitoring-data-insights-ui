@@ -32,8 +32,8 @@ interface MapLayersControlOptions {
   heatmapLayer?: ComposableLayer<BaseLayer | BaseLayer[]>
   exclusionLayer?: BaseLayer
   inclusionLayer?: BaseLayer
-  exclusionCount?: number
-  inclusionCount?: number
+  exclusionPingCount?: number
+  inclusionPingCount?: number
   enableHeatmap?: boolean
   enableExclusionZones?: boolean
   mapContainer: HTMLElement
@@ -88,8 +88,13 @@ export default class MapLayersControl extends Control {
     openBtn.setAttribute('aria-label', 'Open map controls')
     openBtn.setAttribute('aria-controls', 'map-controls-panel')
     openBtn.setAttribute('aria-expanded', 'true')
-    openBtn.className = 'govuk-button mlc-open-btn govuk-button--inverse'
-    openBtn.innerHTML = 'Open map controls &#9656;'
+    openBtn.type = 'button'
+    openBtn.className = 'mlc-open-btn'
+    openBtn.innerHTML = `
+      <svg class="mlc-open-btn__icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20">
+        <path d="M10 2l8 4-8 4-8-4 8-4zM2 10l8 4 8-4M2 14l8 4 8-4"></path>
+      </svg>
+      <span class="mlc-open-btn__label">Map controls</span>`
     openBtn.setAttribute('data-hidden', 'true')
 
     const panel = document.createElement('div')
@@ -120,105 +125,84 @@ export default class MapLayersControl extends Control {
                 <input class="govuk-checkboxes__input" id="mlc-restriction-${item}" type="checkbox"
                   data-restriction-level="${item}" ${state[item] ? 'checked' : ''}>
                 <label class="govuk-label govuk-checkboxes__label" for="mlc-restriction-${item}">
-                  ${item[0].toUpperCase()}${item.slice(1)} (${item === 'exclusion' ? (opts.exclusionCount ?? 0) : (opts.inclusionCount ?? 0)})
+                  ${item[0].toUpperCase()}${item.slice(1)} (${item === 'exclusion' ? (opts.exclusionPingCount ?? 0) : (opts.inclusionPingCount ?? 0)})
                 </label>
               </div>`,
       )
       .join('')
 
-    const heatmapExpanded = true
-    const exclusionExpanded = true
-
-    panel.innerHTML = `
-      <div class="govuk-form-group govuk-!-margin-bottom-0">
-        <div class="mlc-header govuk-!-margin-bottom-1">
-          <button 
-            type="button" 
-            class="mlc-panel__close govuk-button govuk-button--secondary" 
-            aria-label="Close map controls"
-            aria-controls="map-controls-panel"
-            aria-expanded="true"
-          >
-            Close map controls
-            <span aria-hidden="true">&#9662;</span>
-          </button>
-        </div>
-        
-        <fieldset class="govuk-fieldset">
-            <span class="govuk-fieldset__heading govuk-!-font-weight-bold">Map View</span>
-            <div class="govuk-radios govuk-radios--small" data-module="govuk-radios">
-                <div class="govuk-radios__item">
-                  <input class="govuk-radios__input" id="mlc-base-street" name="mlc-base" type="radio" value="street" ${state.baseLayer === 'street' ? 'checked' : ''}>
-                  <label class="govuk-label govuk-radios__label" for="mlc-base-street">Street</label>
-                </div>
-            </div>
-        </fieldset>
-     </div>
-
-      <hr class="govuk-section-break govuk-section-break--visible mlc-panel__divider" aria-hidden="true">
-      <div class="govuk-form-group govuk-!-margin-bottom-0">
-        <fieldset class="govuk-fieldset">
-            <span class="govuk-fieldset__heading govuk-!-font-weight-bold">Map Controls</span>
-          <div class="govuk-checkboxes govuk-checkboxes--small" data-module="govuk-checkboxes">
-            <div class="govuk-checkboxes__item">
-              <input class="govuk-checkboxes__input" id="mlc-tracks" type="checkbox" ${state.tracks ? 'checked' : ''}>
-              <label class="govuk-label govuk-checkboxes__label" for="mlc-tracks">Direction of travel</label>
-            </div>
-            <div class="govuk-checkboxes__item">
-              <input class="govuk-checkboxes__input" id="mlc-confidence" type="checkbox" ${state.confidence ? 'checked' : ''}>
-              <label class="govuk-label govuk-checkboxes__label" for="mlc-confidence">View location accuracy</label>
-            </div>
-            <div class="govuk-checkboxes__item">
-              <input class="govuk-checkboxes__input" id="mlc-numbers" type="checkbox" ${state.numbers ? 'checked' : ''}>
-              <label class="govuk-label govuk-checkboxes__label" for="mlc-numbers">Point numbers</label>
-            </div>
-            ${
-              opts.enableHeatmap
-                ? ` 
-`
-                : ``
-            }
-          </div>
-        </fieldset>
-      </div>
-      ${
-        opts.enableHeatmap
-          ? `
-      <hr class="govuk-section-break govuk-section-break--visible mlc-panel__divider" aria-hidden="true">
-      <div class="govuk-form-group govuk-!-margin-bottom-0 mlc-heatmap">
-        <button type="button" class="mlc-collapsible-trigger" aria-controls="mlc-heatmap-content"
-          aria-expanded="${heatmapExpanded}">
+    const section = (id: string, title: string, content: string) => `
+      <div class="mlc-section" data-mlc-section="${id}">
+        <button type="button" class="mlc-collapsible-trigger" aria-controls="mlc-${id}-content" aria-expanded="true">
           <span class="mlc-collapsible-icon" aria-hidden="true"></span>
-          <span class="mlc-collapsible-title">Heatmap</span>
+          <span class="mlc-collapsible-title">${title}</span>
         </button>
-        <div class="mlc-collapsible-content" id="mlc-heatmap-content" ${heatmapExpanded ? '' : 'hidden'}>
-          <div class="govuk-checkboxes govuk-checkboxes--small">
-            ${heatmapLevelItems}
-          </div>
+        <div class="mlc-collapsible-content" id="mlc-${id}-content">
+          ${content}
         </div>
       </div>`
-          : ``
-      }
-      ${
-        opts.enableExclusionZones
-          ? `  
-      <hr class="govuk-section-break govuk-section-break--visible mlc-panel__divider" aria-hidden="true">
 
-      <div class="govuk-form-group govuk-!-margin-bottom-0 mlc-heatmap">
-        <button type="button" class="mlc-collapsible-trigger" aria-controls="mlc-exclusion-content"
-          aria-expanded="${exclusionExpanded}">
-          <span class="mlc-collapsible-icon" aria-hidden="true"></span>
-          <span class="mlc-collapsible-title">Zones</span>
-        </button>
-        <div class="mlc-collapsible-content" id="mlc-exclusion-content" ${exclusionExpanded ? '' : 'hidden'}>
+    const baseLayerContent = `
+          <fieldset class="govuk-fieldset">
+            <legend class="govuk-fieldset__legend govuk-visually-hidden">Map view</legend>
+            <div class="govuk-radios govuk-radios--small" data-module="govuk-radios">
+              <div class="govuk-radios__item">
+                <input class="govuk-radios__input" id="mlc-base-street" name="mlc-base" type="radio" value="street" ${state.baseLayer === 'street' ? 'checked' : ''}>
+                <label class="govuk-label govuk-radios__label" for="mlc-base-street">Street</label>
+              </div>
+            </div>
+          </fieldset>`
+
+    const layersContent = `
+          <fieldset class="govuk-fieldset">
+            <legend class="govuk-fieldset__legend govuk-visually-hidden">Map layers</legend>
             <div class="govuk-checkboxes govuk-checkboxes--small" data-module="govuk-checkboxes">
+              <div class="govuk-checkboxes__item">
+                <input class="govuk-checkboxes__input" id="mlc-tracks" type="checkbox" ${state.tracks ? 'checked' : ''}>
+                <label class="govuk-label govuk-checkboxes__label" for="mlc-tracks">Direction of travel</label>
+              </div>
+              <div class="govuk-checkboxes__item">
+                <input class="govuk-checkboxes__input" id="mlc-confidence" type="checkbox" ${state.confidence ? 'checked' : ''}>
+                <label class="govuk-label govuk-checkboxes__label" for="mlc-confidence">View location accuracy</label>
+              </div>
+              <div class="govuk-checkboxes__item">
+                <input class="govuk-checkboxes__input" id="mlc-numbers" type="checkbox" ${state.numbers ? 'checked' : ''}>
+                <label class="govuk-label govuk-checkboxes__label" for="mlc-numbers">Point numbers</label>
+              </div>
+            </div>
+          </fieldset>`
+
+    const heatmapContent = `
+          <div class="govuk-checkboxes govuk-checkboxes--small">
+            ${heatmapLevelItems}
+          </div>`
+
+    const zonesContent = `
+          <div class="govuk-checkboxes govuk-checkboxes--small" data-module="govuk-checkboxes">
             ${restrictionItems}
-           </div>
-        </div>
+          </div>`
+
+    panel.innerHTML = `
+      <div class="mlc-panel__header">
+        <h2 class="mlc-panel__title">Map controls</h2>
+        <button
+          type="button"
+          class="mlc-panel__close"
+          aria-label="Close map controls"
+          aria-controls="map-controls-panel"
+          aria-expanded="true"
+        >
+          <svg class="mlc-panel__close-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20">
+            <path d="M4 4l12 12M16 4L4 16"></path>
+          </svg>
+        </button>
       </div>
-      `
-          : ``
-      }`
+      <div class="mlc-panel__body">
+        ${section('base', 'Map view', baseLayerContent)}
+        ${section('layers', 'Map layers', layersContent)}
+        ${opts.enableHeatmap ? section('heatmap', 'Heatmap', heatmapContent) : ''}
+        ${opts.enableExclusionZones ? section('exclusion', 'Zones', zonesContent) : ''}
+      </div>`
     panel.querySelectorAll<HTMLElement>('[data-swatch-level]').forEach(swatch => {
       // eslint-disable-next-line no-param-reassign
       swatch.style.backgroundColor = heatmapLevelColours[swatch.dataset.swatchLevel as HeatmapLevel]

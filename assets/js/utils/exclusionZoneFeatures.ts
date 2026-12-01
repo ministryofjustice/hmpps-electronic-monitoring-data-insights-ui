@@ -1,6 +1,8 @@
 import Feature from 'ol/Feature'
 import GeoJSON from 'ol/format/GeoJSON'
 import { circular } from 'ol/geom/Polygon'
+import type Geometry from 'ol/geom/Geometry'
+import type { Coordinate } from 'ol/coordinate'
 
 const DATA_PROJECTION = 'EPSG:4326'
 const MAP_PROJECTION = 'EPSG:3857'
@@ -50,3 +52,10 @@ export const buildExclusionZoneFeatures = (zones: unknown): Feature[] =>
     .filter((feature): feature is Feature => feature !== null)
 
 export default zoneToFeature
+
+export const countPointsInZones = (points: Coordinate[], zones: Feature[]): number => {
+  const geometries = zones.map(zone => zone.getGeometry()).filter((geometry): geometry is Geometry => !!geometry)
+  if (geometries.length === 0) return 0
+
+  return points.filter(point => geometries.some(geometry => geometry.intersectsCoordinate(point))).length
+}

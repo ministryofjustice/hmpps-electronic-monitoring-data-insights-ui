@@ -18,7 +18,7 @@ import initialiseLocationDataView, { bindPointKeyboardNavigation } from './index
 import * as utils from '../../utils/utils'
 import * as exclusionZoneFeatures from '../../utils/exclusionZoneFeatures'
 import MapLayersControl from './controls/mapLayersControls'
-import { buildExclusionZoneFeatures } from '../../utils/exclusionZoneFeatures'
+import { buildExclusionZoneFeatures, countPointsInZones } from '../../utils/exclusionZoneFeatures'
 import MapFullscreenControl from './controls/mapFullscreenControl'
 
 interface MockOlMapInstance {
@@ -195,6 +195,7 @@ describe('initialiseLocationDataView', () => {
     mockMapContainer.dataset.inclusionZones = JSON.stringify(inclusionZones)
     mockMapContainer.dataset.mapControlExclusion = 'true'
     mockMapContainer.dataset.mapControlInclusion = 'true'
+    jest.mocked(countPointsInZones).mockReturnValueOnce(5).mockReturnValueOnce(4)
 
     initialiseLocationDataView()
 
@@ -211,19 +212,25 @@ describe('initialiseLocationDataView', () => {
     expect(mockMap.addLayer).toHaveBeenCalledWith(exclusionLayer)
     expect(mockMap.addLayer).toHaveBeenCalledWith(inclusionLayer)
     expect(MapLayersControl).toHaveBeenCalledWith(
-      expect.objectContaining({ exclusionLayer, inclusionLayer, exclusionCount: 2, inclusionCount: 1 }),
+      expect.objectContaining({ exclusionLayer, inclusionLayer, exclusionPingCount: 5, inclusionPingCount: 4 }),
     )
+    expect(countPointsInZones).toHaveBeenNthCalledWith(1, expect.any(Array), exclusionFeatures)
+    expect(countPointsInZones).toHaveBeenNthCalledWith(2, expect.any(Array), inclusionFeatures)
   })
 
-  it('passes zero exclusion and inclusion counts when restriction data is unavailable', () => {
+  it('counts pings against empty zones when restriction data is unavailable', () => {
     mockMapContainer.dataset.enableExclusionZones = 'true'
     mockMapContainer.dataset.exclusionZones = 'null'
     mockMapContainer.dataset.inclusionZones = 'null'
     jest.mocked(buildExclusionZoneFeatures).mockReturnValue([])
+    jest.mocked(countPointsInZones).mockReturnValue(0)
 
     initialiseLocationDataView()
 
-    expect(MapLayersControl).toHaveBeenCalledWith(expect.objectContaining({ exclusionCount: 0, inclusionCount: 0 }))
+    expect(countPointsInZones).toHaveBeenCalledWith(expect.any(Array), [])
+    expect(MapLayersControl).toHaveBeenCalledWith(
+      expect.objectContaining({ exclusionPingCount: 0, inclusionPingCount: 0 }),
+    )
   })
 
   it('should add TracksLayer with visible set to true', () => {

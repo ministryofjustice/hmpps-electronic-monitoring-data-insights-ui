@@ -24,7 +24,7 @@ import MapLayersControl, { MapControlInitialState } from './controls/mapLayersCo
 import { getNavVisibilityState, resolveNavTargetIndex } from '../../utils/pingCard'
 import isHeatmapVisible from './controls/heatmapGradient'
 import BandedHeatmap from './controls/bandedHeatmap'
-import { buildExclusionZoneFeatures } from '../../utils/exclusionZoneFeatures'
+import { buildExclusionZoneFeatures, countPointsInZones } from '../../utils/exclusionZoneFeatures'
 import MapFullscreenControl, { mapFullscreenStyles } from './controls/mapFullscreenControl'
 
 type MapAdapter = Parameters<ComposableLayer<HeatmapLayer>['attach']>[0]
@@ -299,15 +299,12 @@ const initialiseLocationDataView = () => {
       },
     })
 
+    const positionCoordinates = positions.map(position =>
+      fromLonLat([(position as TrackPosition).longitude, (position as TrackPosition).latitude]),
+    )
+
     const heatmapSource = new VectorSource({
-      features: positions.map(
-        position =>
-          new Feature({
-            geometry: new Point(
-              fromLonLat([(position as TrackPosition).longitude, (position as TrackPosition).latitude]),
-            ),
-          }),
-      ),
+      features: positionCoordinates.map(coordinate => new Feature({ geometry: new Point(coordinate) })),
     })
 
     const olHeatmapLayer = new BandedHeatmap({
@@ -384,8 +381,8 @@ const initialiseLocationDataView = () => {
       enableHeatmap: mapContainer.dataset.enableHeatmap === 'true',
       exclusionLayer,
       inclusionLayer,
-      exclusionCount: exclusionFeatures.length,
-      inclusionCount: inclusionFeatures.length,
+      exclusionPingCount: countPointsInZones(positionCoordinates, exclusionFeatures),
+      inclusionPingCount: countPointsInZones(positionCoordinates, inclusionFeatures),
       enableExclusionZones,
       initialState: mapControlState,
       onHeatmapLevelsChange: levels => olHeatmapLayer.setLevels(levels),

@@ -130,11 +130,31 @@ describe('MapLayersControl', () => {
       expect(closeBtn).toHaveAttribute('aria-expanded', 'true')
     })
 
-    it('hides decorative dividers from assistive technology', () => {
-      const dividers = mapContainer.querySelectorAll('.mlc-panel__divider')
+    it('renders a titled header with an icon-only close button', () => {
+      const header = mapContainer.querySelector('.mlc-panel__header') as HTMLElement
+      const closeBtn = header.querySelector('.mlc-panel__close') as HTMLButtonElement
 
-      expect(dividers).toHaveLength(1)
-      dividers.forEach(divider => expect(divider).toHaveAttribute('aria-hidden', 'true'))
+      expect(header.querySelector('.mlc-panel__title')).toHaveTextContent('Map controls')
+      expect(closeBtn).toHaveAttribute('type', 'button')
+      expect(closeBtn).toHaveAttribute('aria-label', 'Close map controls')
+      expect(closeBtn.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    })
+
+    it.each([
+      ['base', 'Map view', '#mlc-base-street'],
+      ['layers', 'Map layers', '#mlc-tracks'],
+    ])('renders the %s section as an expanded accordion', (id, title, inputSelector) => {
+      const trigger = mapContainer.querySelector(`[aria-controls="mlc-${id}-content"]`) as HTMLButtonElement
+      const content = mapContainer.querySelector(`#mlc-${id}-content`) as HTMLElement
+
+      expect(trigger).toHaveClass('mlc-collapsible-trigger')
+      expect(trigger).toHaveTextContent(title)
+      expect(trigger).toHaveAttribute('aria-expanded', 'true')
+      expect(content.querySelector(inputSelector)).toBeTruthy()
+
+      trigger.click()
+      expect(trigger).toHaveAttribute('aria-expanded', 'false')
+      expect(content.hasAttribute('hidden')).toBe(true)
     })
 
     it('renders controls from the provided initial state', () => {
@@ -330,7 +350,7 @@ describe('MapLayersControl', () => {
       new MapLayersControl({ ...opts, enableHeatmap: true })
 
       expect(localContainer.querySelector('#mlc-heatmap')).toBe(null)
-      expect(localContainer.querySelector('.mlc-collapsible-trigger')).toBeTruthy()
+      expect(localContainer.querySelector('[aria-controls="mlc-heatmap-content"]')).toBeTruthy()
       expect(localContainer.querySelectorAll('[data-heatmap-level]')).toHaveLength(4)
     })
 
@@ -341,7 +361,7 @@ describe('MapLayersControl', () => {
       new MapLayersControl({ ...opts, enableHeatmap: false })
 
       expect(localContainer.querySelector('#mlc-heatmap')).toBe(null)
-      expect(localContainer.querySelector('.mlc-collapsible-trigger')).toBe(null)
+      expect(localContainer.querySelector('[aria-controls="mlc-heatmap-content"]')).toBe(null)
     })
 
     it('does not bind or throw when heatmapLayer is provided but enableHeatmap is false', () => {
@@ -426,7 +446,8 @@ describe('MapLayersControl', () => {
   })
 
   describe('heatmap section', () => {
-    const trigger = (container: HTMLElement) => container.querySelector('.mlc-collapsible-trigger') as HTMLButtonElement
+    const trigger = (container: HTMLElement) =>
+      container.querySelector('[aria-controls="mlc-heatmap-content"]') as HTMLButtonElement
 
     const content = (container: HTMLElement) => container.querySelector('#mlc-heatmap-content') as HTMLElement
 
@@ -489,14 +510,6 @@ describe('MapLayersControl', () => {
       expect(onChange).not.toHaveBeenCalled()
       expect(levelInput(container, 'high').checked).toBe(false)
       expect(container.querySelector('#mlc-heatmap')).toBe(null)
-    })
-
-    it('adds a decorative divider before the section', () => {
-      const { container } = setupHeatmap()
-      const dividers = container.querySelectorAll('.mlc-panel__divider')
-
-      expect(dividers).toHaveLength(2)
-      dividers.forEach(divider => expect(divider).toHaveAttribute('aria-hidden', 'true'))
     })
   })
 
@@ -662,7 +675,7 @@ describe('MapLayersControl', () => {
 
     it('remembers level selections while the section is collapsed and expanded', () => {
       const { container, onHeatmapLevelsChange } = setupHeatmap()
-      const trigger = container.querySelector<HTMLButtonElement>('.mlc-collapsible-trigger')!
+      const trigger = container.querySelector<HTMLButtonElement>('[aria-controls="mlc-heatmap-content"]')!
 
       uncheck(levelInput(container, 'high'))
       trigger.click()
@@ -685,11 +698,11 @@ describe('MapLayersControl', () => {
   })
 
   describe('enableExclusionZones', () => {
-    it('renders the Zones accordion and separate checkbox counts when enabled', () => {
+    it('renders the Zones accordion with ping counts when enabled', () => {
       const opts = makeOpts(makeMockMap())
       const localContainer = opts.mapContainer
 
-      new MapLayersControl({ ...opts, enableExclusionZones: true, exclusionCount: 2, inclusionCount: 3 })
+      new MapLayersControl({ ...opts, enableExclusionZones: true, exclusionPingCount: 2, inclusionPingCount: 3 })
 
       expect(localContainer.querySelector('#mlc-exclusion-content')).toBeTruthy()
       expect(localContainer.querySelector('#mlc-restriction-exclusion')).toBeTruthy()

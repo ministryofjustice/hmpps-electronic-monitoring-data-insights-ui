@@ -1,7 +1,7 @@
 import Polygon from 'ol/geom/Polygon'
 import { fromLonLat, toLonLat } from 'ol/proj'
 import { getDistance } from 'ol/sphere'
-import { buildExclusionZoneFeatures } from './exclusionZoneFeatures'
+import { buildExclusionZoneFeatures, countPointsInZones } from './exclusionZoneFeatures'
 
 describe('buildExclusionZoneFeatures', () => {
   it('preserves the supplied polygon boundary after projection', () => {
@@ -68,5 +68,22 @@ describe('buildExclusionZoneFeatures', () => {
   it('handles an empty or absent zone list', () => {
     expect(buildExclusionZoneFeatures([])).toEqual([])
     expect(buildExclusionZoneFeatures(null)).toEqual([])
+  })
+})
+
+describe('countPointsInZones', () => {
+  const zones = buildExclusionZoneFeatures([
+    { name: 'A', geometry: { type: 'Point', coordinates: [-0.1, 51.5], radiusMetres: 100 } },
+    { name: 'B', geometry: { type: 'Point', coordinates: [-0.1005, 51.5], radiusMetres: 100 } },
+  ])
+
+  it('counts each point inside any zone once, ignoring points outside', () => {
+    const points = [fromLonLat([-0.1, 51.5]), fromLonLat([-0.1003, 51.5]), fromLonLat([0.5, 52])]
+
+    expect(countPointsInZones(points, zones)).toBe(2)
+  })
+
+  it('returns 0 when there are no zones', () => {
+    expect(countPointsInZones([fromLonLat([-0.1, 51.5])], [])).toBe(0)
   })
 })
