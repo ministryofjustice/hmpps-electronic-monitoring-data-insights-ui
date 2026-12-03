@@ -266,16 +266,20 @@ export default class PeopleController {
     let formValues: LocationBuildProps
     let locationDataSyncResponse: ApiLocationDataSyncResponse | null = null
     let isDataSyncError = false
+    let locationDataSyncPromiseAwaited = false
     const mapControls = this.buildLocationMapControls(req)
     const hasQueryParams = req.query.start !== undefined || req.query.end !== undefined
 
-    try {
-      locationDataSyncResponse = await this.locationDataSyncService.getLocationDataSyncStatus(res.locals.user.username)
-    } catch (error) {
-      isDataSyncError = true
-      /* eslint no-console: ["error", { allow: ["warn", "error"] }] */
-      console.error('Error fetching data freshness:', error)
-    }
+    const locationDataSyncPromise = Promise.resolve()
+      .then(() => this.locationDataSyncService.getLocationDataSyncStatus(res.locals.user.username))
+      .then(response => {
+        locationDataSyncResponse = response
+      })
+      .catch(error => {
+        isDataSyncError = true
+        /* eslint no-console: ["error", { allow: ["warn", "error"] }] */
+        console.error('Error fetching data freshness:', error)
+      })
 
     if (hasQueryParams) {
       hasSearched = true
@@ -345,7 +349,8 @@ export default class PeopleController {
                   })
               : Promise.resolve()
 
-            await Promise.all([positionsPromise, restrictionZonesPromise])
+            await Promise.all([locationDataSyncPromise, positionsPromise, restrictionZonesPromise])
+            locationDataSyncPromiseAwaited = true
           } else {
             locationAlert = { text: casesLocationLocale.alerts.fetchError }
           }
@@ -362,6 +367,8 @@ export default class PeopleController {
     } else {
       formValues = this.buildDateFilterFormValues(sessionFormData, queryRange)
     }
+
+    if (!locationDataSyncPromiseAwaited) await locationDataSyncPromise
 
     if (!locationAlert && hasSearched && validationErrors.length === 0 && positions.length === 0) {
       locationAlert = { text: casesLocationLocale.alerts.noResults }
