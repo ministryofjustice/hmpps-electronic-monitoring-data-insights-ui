@@ -65,6 +65,7 @@ generic-service:
     #   AUDIT_SQS_QUEUE_URL: 'sqs_queue_url'
 
   allowlist:
+    accessibility-ip: 5.181.59.114
     groups:
       - internal
       - digital_staff_and_mojo
