@@ -16,7 +16,7 @@ Authentication, health checks, static assets, and map support routes are also re
 
 ## Develop locally
 
-Use the Node.js version in `.nvmrc` (currently 22.23.5). The package supports Node 22 or 24 and npm 10 or 11.
+Use the Node.js 26 version pinned in `.nvmrc` and npm 10 or 11.
 
 ```bash
 npm run setup

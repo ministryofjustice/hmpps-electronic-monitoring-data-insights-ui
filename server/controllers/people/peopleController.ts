@@ -230,18 +230,22 @@ export default class PeopleController {
     let formValues: LocationBuildProps
     let locationDataSyncResponse: ApiLocationDataSyncResponse | null = null
     let isDataSyncError = false
+    let locationDataSyncPromiseAwaited = false
     const mapControls = this.buildLocationMapControls(req)
     const hasQueryParams = req.query.start !== undefined || req.query.end !== undefined
 
-    try {
-      locationDataSyncResponse = await this.locationDataSyncService.getLocationDataSyncStatus(res.locals.user.username)
-    } catch (error) {
-      isDataSyncError = true
-      logger.error(
-        { correlationId: req.id, errorType: error instanceof Error ? error.name : typeof error },
-        'Error fetching data freshness',
-      )
-    }
+    const locationDataSyncPromise = Promise.resolve()
+      .then(() => this.locationDataSyncService.getLocationDataSyncStatus(res.locals.user.username))
+      .then(response => {
+        locationDataSyncResponse = response
+      })
+      .catch(error => {
+        isDataSyncError = true
+        logger.error(
+          { correlationId: req.id, errorType: error instanceof Error ? error.name : typeof error },
+          'Error fetching data freshness',
+        )
+      })
 
     if (hasQueryParams) {
       hasSearched = true
@@ -317,7 +321,8 @@ export default class PeopleController {
                   })
               : Promise.resolve()
 
-            await Promise.all([positionsPromise, restrictionZonesPromise])
+            await Promise.all([locationDataSyncPromise, positionsPromise, restrictionZonesPromise])
+            locationDataSyncPromiseAwaited = true
           } else {
             locationAlert = { text: locationLocale.alerts.fetchError }
           }
@@ -333,6 +338,8 @@ export default class PeopleController {
     } else {
       formValues = this.buildDateFilterFormValues(queryRange)
     }
+
+    if (!locationDataSyncPromiseAwaited) await locationDataSyncPromise
 
     if (!locationAlert && hasSearched && validationErrors.length === 0 && positions.length === 0) {
       locationAlert = { text: locationLocale.alerts.noResults }
