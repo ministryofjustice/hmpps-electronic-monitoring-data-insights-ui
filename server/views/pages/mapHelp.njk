@@ -28,7 +28,7 @@
 
             {% for paragraph in firstParagraphs %}
               {% if paragraph %}
-                <p class="govuk-body">{{ paragraph }}</p>
+                <p class="govuk-body">{{ paragraph | safe }}</p>
               {% endif %}
             {% endfor %}
 
@@ -58,7 +58,7 @@
 
             {% for paragraph in lastParagraphs %}
               {% if paragraph %}
-                <p class="govuk-body">{{ paragraph }}</p>
+                <p class="govuk-body">{{ paragraph | safe }}</p>
               {% endif %}
             {% endfor %}
 
