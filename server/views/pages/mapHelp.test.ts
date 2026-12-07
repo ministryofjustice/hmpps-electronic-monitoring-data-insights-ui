@@ -28,12 +28,9 @@ describe('mapHelp template', () => {
   it('renders the Guide to the map content and descriptive image text', async () => {
     const html = await renderMapHelp(mapHelpLocale)
 
-    expect(html).toContain(
-      'Each point is joined to the next point in the sequence by a straight line to form a ‘trail’.',
-    )
-    expect(html).toContain(
-      'The trail is formed by joining the points with a straight line. It&#39;s aimed at making the points easier to view and is not intended to show the actual route taken.',
-    )
+    expect(html).toContain('Each point is joined to the next point in the sequence by a line to form a trail.')
+    expect(html).toContain('The trail shown may not reflect the actual route taken.')
+    expect(html).toContain('location <br> information')
 
     Object.values(mapHelpLocale.content)
       .filter(section => 'image' in section)

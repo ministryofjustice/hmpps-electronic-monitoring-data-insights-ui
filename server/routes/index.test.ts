@@ -85,16 +85,14 @@ describe('Routes', () => {
       .expect(200)
       .expect(res => {
         expect(res.text).toContain('Help with the map')
-        expect(res.text).toContain('View location accuracy')
+        expect(res.text).toContain('Location accuracy')
         expect(res.text).toContain('Direction of travel')
         expect(res.text).toContain('Missing trail data')
-        expect(res.text).toContain('/assets/images/location_acc.png')
+        expect(res.text).toContain('/assets/images/confidence-circles.png')
         expect(res.text).toContain(
-          'The confidence circles are around 95% accurate. This means that the true location of each ping will fall within the confidence circle around 95% of the time.',
+          'Map data is around 95% accurate. The map may sometimes show a ping in the wrong location.',
         )
-        expect(res.text).toContain(
-          'The trail is formed by joining the points with a straight line. It&#39;s aimed at making the points easier to view and is not intended to show the actual route taken.',
-        )
+        expect(res.text).toContain('The trail shown may not reflect the actual route taken.')
         expect(auditService.logPageView).toHaveBeenCalledWith(Page.MAP_HELP_PAGE, {
           who: user.username,
           correlationId: expect.any(String),

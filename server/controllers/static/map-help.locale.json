@@ -4,66 +4,26 @@
     "guide": {
       "first-pagaraphs": [
         "The map shows where the person on probation has been, using signals (‘pings’) sent from their GPS tag.",
-        "The tag uses satellite signals to record its location. It usually pings around once a minute, sending this location information to the Electronic Monitoring Service.",
-        "Each ping appears as a point on the map that indicates the person’s most likely location.",
-        "You can filter the map to view the person’s movements for specific dates and times. The most recent activity shown is about 10 minutes behind real time."
+        "The tag uses satellite signals to record its location. It usually pings around once a minute, sending this location <br> information to the Electronic Monitoring Service.",
+        "Each ping appears as a point on the map that indicates the person’s most likely location."
+      ],
+      "insert": "Map data is around 95% accurate. The map may sometimes show a ping in the wrong location.",
+      "last-pagaraphs": [
+        "You can filter the map to view the person’s movements for specific dates and times. The most recent activity shown is<br> about 5 minutes behind real time."
       ]
     },
     "locationAccuracy": {
       "title": "Location accuracy",
       "image": {
-        "src": "/assets/images/location_acc.png",
+        "src": "/assets/images/confidence-circles.png",
         "alt": "Map with a blue circle with a dot in its centre that is attached to a bent line with arrows on it"
       },
       "first-pagaraphs": [
-        "Location accuracy can vary. It may be reduced if, for example, satellite signals are blocked or the tag’s battery is low.",
-        "Each map point is surrounded by a ‘confidence circle’ that shows how certain the system is about the person’s location.",
-        "The confidence circle covers the area where the tag may have been when it pinged, with the most likely location at the centre.",
-        "The smaller the circle, the more certainty there is that the location shown is accurate."
-      ],
-      "insert": "The confidence circles are around 95% accurate. This means that the true location of each ping will fall within the confidence circle around 95% of the time.",
-      "last-pagaraphs": [
-        "To view the exact size of a confidence circle, select the point at its centre to open the ping card (pop-up box).",
-        "Under ‘Accuracy’, you can view the distance from the centre to the edge of the circle, measured in metres.",
-        "You can add or remove confidence circles from the map using the ‘View location accuracy’ checkbox in the map controls."
-      ]
-    },
-    "directionOfTravel": {
-      "title": "Direction of travel",
-      "image": {
-        "src": "/assets/images/one_direction.png",
-        "alt": "Map with a blue line with black arrows and 2 blue dots on it that runs alongside a street"
-      },
-      "first-pagaraphs": [
-        "Each point is joined to the next point in the sequence by a straight line to form a ‘trail’."
-      ],
-      "insert": "The trail is formed by joining the points with a straight line. It's aimed at making the points easier to view and is not intended to show the actual route taken.",
-      "last-pagaraphs": [
-        "Arrows along the trail show the estimated direction of travel, based on the order of the location points.",
-        "You can view the order of the points by selecting ‘Point numbers’ in the map controls.",
-        "To add or remove the arrows, use the 'Direction of travel' checkbox in the map controls."
-      ]
-    },
-    "dateAndTime": {
-      "title": "Date and time of activity",
-      "image": {
-        "src": "/assets/images/multi.png",
-        "alt": "Box containing a number and values for 'Accuracy', 'Date, time', 'Tag status', 'Speed', 'Signal type'"
-      },
-      "first-pagaraphs": [
-        "Each point has a timestamp that shows when the tag pinged in that location.",
-        "To view the timestamp, select the point and open its ping card."
-      ]
-    },
-    "speedTravel": {
-      "title": "Speed of travel",
-      "image": {
-        "src": "/assets/images/multi.png",
-        "alt": "Box containing a number and values for 'Accuracy', 'Date, time', 'Tag status', 'Speed', 'Signal type'"
-      },
-      "first-pagaraphs": [
-        "To view the estimated speed of travel, select a point to open its ping card.",
-        "The value shown reflects the estimated speed of travel at the moment the tag pinged. It does not indicate the speed of travel between points."
+        "Location accuracy can vary, and may be reduced if, for example, satellite signals are blocked or the tag battery is low.",
+        "Map points are surrounded by ‘confidence circles’ that show how confident the system is that the tag pinged at or near to each location.",
+        "Confidence circles cover the area that the person may have been in when their tag pinged. The smaller the circle, the more confidence there is that the location shown is accurate.",
+        "To check a circle’s exact size, select its point to open a ‘ping card’ (pop-up box). This shows the distance from the centre to the edge of the circle in metres.",
+        "You can turn confidence circles off using the option in the top-right menu."
       ]
     },
     "signalType": {
@@ -78,6 +38,89 @@
         "Because cellular towers are spaced further apart than GPS satellites, LBS is less accurate than GPS tracking.",
         "With LBS tracking, the tag will usually ping around once every 3 minutes.",
         "To check which signal type was used to detect a location, select the point to open its ping card."
+      ]
+    },
+
+    "dateAndTime": {
+      "title": "Time and date of activity",
+      "image": {
+        "src": "/assets/images/multi.png",
+        "alt": "Box containing a number and values for 'Accuracy', 'Date, time', 'Tag status', 'Speed', 'Signal type'"
+      },
+      "first-pagaraphs": [
+        "Each point has a timestamp that shows when the tag pinged in that location.",
+        "To view the timestamp, select the point and open its ping card.",
+        "You can check the order of location points by turning on ‘point numbers’ in the top right-hand menu."
+      ]
+    },
+
+    "heatmap": {
+      "title": "Heatmap",
+      "image": {
+        "src": "/assets/images/heatmap-example.png",
+        "alt": "Box containing a number and values for 'Accuracy', 'Date, time', 'Tag status', 'Speed', 'Signal type'"
+      },
+      "first-pagaraphs": [
+        "The heatmap uses colour to show different levels of activity in an area. Areas with more pings may indicate locations where the person has spent more time."
+      ],
+      "bulletPoints": [
+        "Yellow: very high activity",
+        "Green: high activity",
+        "Blue: medium activity",
+        "Purple: low activity"
+      ],
+      "last-pagaraphs": [
+        "Use the heatmap to quickly identify areas with the most activity and locations that may be of interest."
+      ]
+    },
+
+    "exclusionZones": {
+      "title": "Exclusion zones",
+      "image": {
+        "src": "/assets/images/exclusion-zones-example.png",
+        "alt": "Box containing a number and values for 'Accuracy', 'Date, time', 'Tag status', 'Speed', 'Signal type'"
+      },
+      "first-pagaraphs": [
+        "Exclusion zones appear on the map as red shaded polygons. View them alongside location data to understand how recorded locations relate to the zone boundaries.",
+        "Select an exclusion zone to open its information card and see more details."
+      ]
+    },
+    "directionOfTravel": {
+      "title": "Direction of travel",
+      "image": {
+        "src": "/assets/images/one_direction.png",
+        "alt": "Map with a blue line with black arrows and 2 blue dots on it that runs alongside a street"
+      },
+      "first-pagaraphs": ["Each point is joined to the next point in the sequence by a line to form a trail."],
+      "insert": "The trail shown may not reflect the actual route taken.",
+      "last-pagaraphs": [
+        "Arrows along the trail show the estimated direction of travel, based on the order of the points.",
+        "You can hide the arrows using the option in the top right-hand menu."
+      ]
+    },
+    "speedTravel": {
+      "title": "Speed of travel",
+      "image": {
+        "src": "/assets/images/ping-card-guide.svg",
+        "alt": "Box containing a number and values for 'Accuracy', 'Date, time', 'Tag status', 'Speed', 'Signal type'"
+      },
+      "first-pagaraphs": [
+        "To view the estimated speed of travel, select a point to open its ping card.",
+        "The value shown reflects the estimated speed of travel at the moment the tag pinged. It does not indicate the speed of travel between points."
+      ]
+    },
+    "tagStatus": {
+      "title": "Tag status",
+      "image": {
+        "src": "/assets/images/ping-card-guide.svg",
+        "alt": "Box containing a number and values for 'Accuracy', 'Date, time', 'Tag status', 'Speed', 'Signal type'"
+      },
+      "first-pagaraphs": [
+        "Tag status provides additional context about the recorded location and monitoring events. The ping card can include information such as:"
+      ],
+      "bullet-points": ["Battery level", "Exclusion zone status", "Unit tamper"],
+      "last-pagaraphs": [
+        "This information can help you understand the status of the tag when the location was recorded."
       ]
     },
     "missingTrailData": {
