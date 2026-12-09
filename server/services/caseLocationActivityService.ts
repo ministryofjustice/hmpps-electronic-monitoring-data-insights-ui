@@ -2,6 +2,7 @@ import { formatDisplayValue } from '../presenters/helpers/formatters'
 import GeolocationMechanism from '../types/entities/geolocationMechanism'
 import { formatGpsDate } from '../utils/date'
 import LocationsService, { type Location } from './locationsService'
+import type { ApiDataRecency, ApiLatestLocationResponse } from '../data/locationsApiClient'
 import casesLocationLocale from '../controllers/cases/cases-location.locale.json'
 import { GetLocationsOptions } from '../data/locationsApiClient'
 
@@ -51,6 +52,11 @@ export interface CaseLocationPosition extends CaseLocationBasePosition {
   positionCardTagStatusLabel?: string
 }
 
+export interface PositionsWithRecency {
+  positions: CaseLocationBasePosition[]
+  dataRecency: ApiDataRecency | null
+}
+
 export const getGeolocationMechanism = (value: number | null): GeolocationMechanism | 'Unknown' => {
   const mapping: Record<number, GeolocationMechanism> = {
     1: 'GPS',
@@ -80,9 +86,27 @@ export default class CaseLocationActivityService {
     to: string,
     options: GetLocationsOptions = {},
   ): Promise<CaseLocationBasePosition[]> {
+    const { positions } = await this.getPositionsWithRecency(username, personIdentifier, from, to, options)
+    return positions
+  }
+
+  async getPositionsWithRecency(
+    username: string,
+    personIdentifier: string,
+    from: string,
+    to: string,
+    options: GetLocationsOptions = {},
+  ): Promise<PositionsWithRecency> {
     const result = await this.locationsService.getLocations(username, personIdentifier, from, to, options)
 
-    return result.locations.filter(hasCoordinates).map((location, index) => this.mapLocation(location, index))
+    return {
+      positions: result.locations.filter(hasCoordinates).map((location, index) => this.mapLocation(location, index)),
+      dataRecency: result.dataRecency,
+    }
+  }
+
+  async getLatestLocation(username: string, personIdentifier: string, crn: string): Promise<ApiLatestLocationResponse> {
+    return this.locationsService.getLatestLocation(username, personIdentifier, crn)
   }
 
   annotatePositionsWithDisplayProperties(positions: Array<CaseLocationBasePosition>): Array<CaseLocationPosition> {

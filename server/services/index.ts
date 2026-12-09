@@ -8,7 +8,6 @@ import LocationsService from './locationsService'
 import PeopleExclusionService from './peopleExclusionService'
 import PeopleService from './peopleService'
 import TrailService from './trailService'
-import LocationDataSyncService from './locationDataSyncService'
 import SatelliteMapService from './satelliteMapService'
 import config from '../config'
 
@@ -20,7 +19,6 @@ export const services = () => {
     locationsApiClient,
     peopleApiClient,
     peopleExclusionApiClient,
-    locationDataSyncApiclient,
   } = dataAccess()
 
   const auditService = new AuditService(hmppsAuditClient)
@@ -32,7 +30,6 @@ export const services = () => {
   const dateSearchValidationService = new DateSearchValidationService()
   const flagService = new FlagService()
   const peopleExclusionService = new PeopleExclusionService(peopleExclusionApiClient)
-  const locationDataSyncService = new LocationDataSyncService(locationDataSyncApiclient)
   const satelliteMapService = new SatelliteMapService(
     config.satelliteMap,
     new URL('/map/satellite/wmts/', config.ingressUrl).href,
@@ -48,7 +45,6 @@ export const services = () => {
     dateSearchValidationService,
     flagService,
     peopleExclusionService,
-    locationDataSyncService,
     satelliteMapService,
   }
 }

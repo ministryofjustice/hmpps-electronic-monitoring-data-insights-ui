@@ -1,6 +1,10 @@
 import { asSystem } from '@ministryofjustice/hmpps-rest-client'
 import type { AuthenticationClient } from '@ministryofjustice/hmpps-auth-clients'
-import LocationsApiClient, { type ApiLocation, type ApiLocationsResponse } from './locationsApiClient'
+import LocationsApiClient, {
+  type ApiLatestLocationResponse,
+  type ApiLocation,
+  type ApiLocationsResponse,
+} from './locationsApiClient'
 
 describe('LocationsApiClient', () => {
   const authenticationClient = {} as AuthenticationClient
@@ -36,6 +40,14 @@ describe('LocationsApiClient', () => {
   }
 
   const locationResponse: ApiLocation[] = locationsResponse.locations
+  const latestLocationResponse: ApiLatestLocationResponse = {
+    locations: [],
+    latestPositionGpsDate: '2026-03-24T12:00:00Z',
+    dataRecency: {
+      messageCode: 'PERSON_DATA_CURRENT',
+      timestamp: '2026-03-24T12:00:00Z',
+    },
+  }
 
   beforeEach(() => {
     locationsApiClient = new LocationsApiClient(authenticationClient)
@@ -80,6 +92,23 @@ describe('LocationsApiClient', () => {
       expect(getSpy).toHaveBeenCalledWith(
         {
           path: `/people/${personId}/locations/${positionId}`,
+        },
+        asSystem(username),
+      )
+    })
+  })
+
+  describe('getLatestLocation', () => {
+    it('calls the latest location endpoint with personId and CRN using the system token for the username', async () => {
+      const getSpy = jest.spyOn(locationsApiClient, 'get').mockResolvedValue(latestLocationResponse)
+
+      const result = await locationsApiClient.getLatestLocation(username, personId, crn)
+
+      expect(result).toEqual(latestLocationResponse)
+      expect(getSpy).toHaveBeenCalledWith(
+        {
+          path: `/people/${personId}/locations/latest`,
+          query: { crn },
         },
         asSystem(username),
       )

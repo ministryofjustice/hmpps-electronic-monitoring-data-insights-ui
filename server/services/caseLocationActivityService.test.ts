@@ -1,4 +1,5 @@
 import CaseLocationActivityService, { CaseLocationBasePosition } from './caseLocationActivityService'
+import type { ApiLatestLocationResponse } from '../data/locationsApiClient'
 import LocationsService from './locationsService'
 
 describe('CaseLocationActivityService', () => {
@@ -8,6 +9,7 @@ describe('CaseLocationActivityService', () => {
   beforeEach(() => {
     locationsService = {
       getLocations: jest.fn(),
+      getLatestLocation: jest.fn(),
     } as unknown as jest.Mocked<LocationsService>
 
     caseLocationActivityService = new CaseLocationActivityService(locationsService)
@@ -33,6 +35,7 @@ describe('CaseLocationActivityService', () => {
         },
       ],
       nextToken: null,
+      dataRecency: null,
     })
 
     const result = await caseLocationActivityService.getPositions(
@@ -52,6 +55,35 @@ describe('CaseLocationActivityService', () => {
         sequenceNumber: 1,
       }),
     ])
+  })
+
+  it('returns positions with recency metadata from the locations search', async () => {
+    const dataRecency = { messageCode: 'PERSON_DATA_DELAYED' as const, timestamp: '2026-03-24T12:00:00Z' }
+    locationsService.getLocations.mockResolvedValue({ locations: [], nextToken: null, dataRecency })
+
+    const result = await caseLocationActivityService.getPositionsWithRecency(
+      'user1',
+      'X172591',
+      '2026-03-24T00:00:00Z',
+      '2026-03-25T00:00:00Z',
+      { crn: 'X31092' },
+    )
+
+    expect(result).toEqual({ positions: [], dataRecency })
+  })
+
+  it('fetches latest location recency through the locations service', async () => {
+    const response: ApiLatestLocationResponse = {
+      locations: [],
+      dataRecency: {
+        messageCode: 'PERSON_DATA_CURRENT',
+        timestamp: '2026-03-24T12:00:00Z',
+      },
+    }
+    locationsService.getLatestLocation.mockResolvedValue(response)
+
+    await expect(caseLocationActivityService.getLatestLocation('user1', '41591', 'X31092')).resolves.toEqual(response)
+    expect(locationsService.getLatestLocation).toHaveBeenCalledWith('user1', '41591', 'X31092')
   })
 
   it('annotates positions with ping card display fields', () => {
@@ -154,6 +186,7 @@ describe('CaseLocationActivityService', () => {
         },
       ],
       nextToken: null,
+      dataRecency: null,
     })
 
     const result = await caseLocationActivityService.getPositions(

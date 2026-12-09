@@ -5,11 +5,10 @@ import casesLocationLocale from '../../controllers/cases/cases-location.locale.j
 interface RenderOverrides {
   enablePingCardsUpdate?: boolean
   hasErrors?: boolean
-  isDataFreshnessError?: boolean
-  dataFreshness?: { statuses: Array<{ code: string; description: string; latestPosition: string }> }
+  dataRecencyState?: 'current' | 'person-delayed' | 'global-delayed' | null
   locationAlert?: { text: string } | null
-  dataFreshnessLatestDate?: string | null
-  dataFreshnessLatestTime?: string | null
+  dataRecencyLatestDate?: string | null
+  dataRecencyLatestTime?: string | null
 }
 
 const renderPersonLocation = async (
@@ -18,11 +17,10 @@ const renderPersonLocation = async (
 ): Promise<string> => {
   const {
     hasErrors = false,
-    isDataFreshnessError = false,
-    dataFreshness = { statuses: [] },
+    dataRecencyState = null,
     locationAlert = null,
-    dataFreshnessLatestDate = null,
-    dataFreshnessLatestTime = null,
+    dataRecencyLatestDate = null,
+    dataRecencyLatestTime = null,
   } = overrides
   const app = express()
   nunjucksSetup(app)
@@ -71,11 +69,10 @@ const renderPersonLocation = async (
             toDate: { date: '', hour: '', minute: '' },
           },
         },
-        isDataFreshnessError,
-        dataFreshness,
+        dataRecencyState,
         locationAlert,
-        dataFreshnessLatestDate,
-        dataFreshnessLatestTime,
+        dataRecencyLatestDate,
+        dataRecencyLatestTime,
         ...(overrides.enablePingCardsUpdate === undefined
           ? {}
           : { enablePingCardsUpdate: overrides.enablePingCardsUpdate }),
@@ -187,55 +184,39 @@ describe('personLocation template', () => {
     expect(html).toContain('<title>Error: HMPPS Electronic Monitoring Data Insights Ui - Person Location</title>')
   })
 
-  describe('data freshness banner', () => {
-    it('shows the standard service error banner when the data freshness service is unavailable', async () => {
-      const html = await renderPersonLocation({ isDataFreshnessError: true })
-
-      expect(html).toContain('data-qa="data-freshness-error"')
-      expect(html).toContain('Sorry, there is a problem with the service')
-      expect(html).toContain('Some information on this page may be unavailable. Try again later.')
-      expect(html).not.toContain('The data sync service is currently down')
-    })
-
-    it('shows the stale-data banner with formatted date and time when data is out of sync', async () => {
+  describe('data recency message', () => {
+    it('shows the current-data message with the formatted refresh timestamp', async () => {
       const html = await renderPersonLocation({
-        isDataFreshnessError: false,
-        dataFreshness: {
-          statuses: [
-            { code: 'DATA_OUT_OF_SYNC', description: 'Data out of sync', latestPosition: '2026-08-28T14:54:25Z' },
-          ],
-        },
-        dataFreshnessLatestDate: '28 August 2026',
-        dataFreshnessLatestTime: '15:54',
+        dataRecencyState: 'current',
+        dataRecencyLatestDate: '28 August 2026',
+        dataRecencyLatestTime: '15:54',
       })
 
       expect(html).toContain('28 August 2026')
       expect(html).toContain('15:54')
+      expect(html).toContain('Service data is updated every 15 minutes')
+      expect(html).toContain('The latest data was received on')
+    })
+
+    it('shows the person-specific delayed-data banner', async () => {
+      const html = await renderPersonLocation({ dataRecencyState: 'person-delayed' })
+
+      expect(html).toContain('Location data for this person is currently delayed')
+      expect(html).toContain('The tag is still recording')
+    })
+
+    it('shows the existing global delayed-data banner', async () => {
+      const html = await renderPersonLocation({ dataRecencyState: 'global-delayed' })
+
       expect(html).toContain('There is currently a problem connecting to the trail data')
       expect(html).toContain('The tag is still recording')
     })
 
-    it('prioritises the service error banner over the stale-data banner when both apply', async () => {
-      const html = await renderPersonLocation({
-        isDataFreshnessError: true,
-        dataFreshness: {
-          statuses: [
-            { code: 'DATA_OUT_OF_SYNC', description: 'Data out of sync', latestPosition: '2026-08-28T14:54:25Z' },
-          ],
-        },
-      })
+    it('shows generic fallback messaging when recency metadata is unavailable', async () => {
+      const html = await renderPersonLocation()
 
-      expect(html).toContain('Sorry, there is a problem with the service')
-      expect(html).not.toContain('problem connecting to the trail data')
-    })
-
-    it('renders the dataRecency partial when there is no freshness error and no out-of-sync status', async () => {
-      const html = await renderPersonLocation({
-        isDataFreshnessError: false,
-        dataFreshness: { statuses: [] },
-      })
-      expect(html).toContain('Service data is updated every 15 minutes.')
-      expect(html).not.toContain('Sorry, there is a problem with the service')
+      expect(html).toContain('data-qa="data-recency-unavailable"')
+      expect(html).toContain('Data recency information is currently unavailable.')
       expect(html).not.toContain('problem connecting to the trail data')
     })
   })
