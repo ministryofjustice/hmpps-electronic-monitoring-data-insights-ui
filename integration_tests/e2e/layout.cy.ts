@@ -34,7 +34,11 @@ context('Layout', () => {
     indexPage
       .servicePhaseBanner()
       .contains('a', 'report a problem')
-      .should('have.attr', 'href', 'mailto:emdisupport@justice.gov.uk?subject=EMDI problem')
+      .should(
+        'have.attr',
+        'href',
+        'https://mojprod.service-now.com/moj_sp?id=sc_cat_item&sys_id=edfbfdecfbb8d35025f5fabfaeefdcd5&table=sc_cat_item&searchTerm=data%20insights',
+      )
   })
 
   it('Does not display scaffold PoP details on the home page', () => {

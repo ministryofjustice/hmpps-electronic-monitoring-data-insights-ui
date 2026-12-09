@@ -34,7 +34,9 @@ describe('primaryHeader template', () => {
     expect(html).toContain('href="https://www.smartsurvey.co.uk/t/AAGPPN?service=EM%20Data%20Insights"')
     expect(html).toContain('target="_blank"')
     expect(html).toContain('Give feedback (opens in a new tab)')
-    expect(html).toContain('href="mailto:emdisupport@justice.gov.uk?subject=EMDI problem"')
+    expect(html).toContain(
+      'href="https://mojprod.service-now.com/moj_sp?id=sc_cat_item&sys_id=edfbfdecfbb8d35025f5fabfaeefdcd5&table=sc_cat_item&searchTerm=data%20insights"',
+    )
     expect(html).toContain('report a problem')
   })
 
