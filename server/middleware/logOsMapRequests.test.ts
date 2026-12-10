@@ -1,3 +1,4 @@
+import http from 'http'
 import type { AddressInfo } from 'net'
 import express from 'express'
 import request from 'supertest'
@@ -58,19 +59,28 @@ describe('logOsMapRequests', () => {
   })
 
   it('logs requests closed before a response is sent', async () => {
-    const app = buildApp(() => {
-      // simulate the proxy hanging, e.g. when fetching the OS token rejects outside a try/catch
+    let markHandlerReached = () => undefined as void
+    const handlerReached = new Promise<void>(resolve => {
+      markHandlerReached = resolve
     })
-    const server = app.listen(0)
     const warned = new Promise<void>(resolve => {
       jest.mocked(logger.warn).mockImplementation(() => resolve())
     })
+    // The handler never responds, simulating the proxy hanging, e.g. when fetching
+    // the OS token rejects outside a try/catch
+    const server = buildApp(() => markHandlerReached()).listen(0)
 
     try {
+      await new Promise(resolve => {
+        server.once('listening', resolve)
+      })
       const { port } = server.address() as AddressInfo
-      await expect(
-        request(`http://127.0.0.1:${port}`).get('/os-map/vector/tiles/7/1/2.pbf').timeout(50),
-      ).rejects.toThrow()
+      const clientRequest = http.get(`http://127.0.0.1:${port}/os-map/vector/tiles/7/1/2.pbf`)
+      clientRequest.on('error', () => undefined)
+
+      // Only disconnect once the server has the request, so the test doesn't depend on timing
+      await handlerReached
+      clientRequest.destroy()
       await warned
 
       expect(logger.warn).toHaveBeenCalledWith(
