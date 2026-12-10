@@ -4,14 +4,15 @@ import type { Person } from '../../services/peopleService'
 import type PeopleService from '../../services/peopleService'
 import { user } from '../../routes/testutils/appSetup'
 import AuditService, { Page } from '../../services/auditService'
-import CaseLocationActivityService, { type CaseLocationBasePosition } from '../../services/caseLocationActivityService'
+import CaseLocationActivityService, {
+  type CaseLocationBasePosition,
+  type PositionsWithRecency,
+} from '../../services/caseLocationActivityService'
 import DateSearchValidationService from '../../services/dateSearchValidationService'
 import PeopleExclusionService from '../../services/peopleExclusionService'
-import LocationDataSyncService from '../../services/locationDataSyncService'
 import casesLocationLocale from '../cases/cases-location.locale.json'
 import PeopleController from './peopleController'
 import { Geometry } from '../../data/peopleExclusionApiClient'
-import { ApiLocationDataSyncResponse } from '../../data/locationDataSyncApiClient'
 
 jest.mock('../../services/auditService')
 jest.mock('../../services/peopleExclusionService')
@@ -19,10 +20,13 @@ jest.mock('../../services/peopleExclusionService')
 describe('PeopleController', () => {
   let peopleService: jest.Mocked<PeopleService>
   let auditService: jest.Mocked<AuditService>
-  let caseLocationActivityService: { getPositions: jest.Mock; annotatePositionsWithDisplayProperties: jest.Mock }
+  let caseLocationActivityService: {
+    getPositionsWithRecency: jest.Mock
+    getLatestLocation: jest.Mock
+    annotatePositionsWithDisplayProperties: jest.Mock
+  }
   let dateSearchValidationService: jest.Mocked<DateSearchValidationService>
   let peopleExclusionService: jest.Mocked<PeopleExclusionService>
-  let locationDataSyncService: jest.Mocked<LocationDataSyncService>
   let controller: PeopleController
   let req: Partial<Request>
   let res: Partial<Response>
@@ -49,7 +53,8 @@ describe('PeopleController', () => {
     auditService = new AuditService(null) as jest.Mocked<AuditService>
 
     caseLocationActivityService = {
-      getPositions: jest.fn(),
+      getPositionsWithRecency: jest.fn(),
+      getLatestLocation: jest.fn().mockResolvedValue({ locations: [], dataRecency: null }),
       annotatePositionsWithDisplayProperties: jest.fn(positions => positions),
     }
 
@@ -62,10 +67,6 @@ describe('PeopleController', () => {
     } as unknown as jest.Mocked<PeopleService>
 
     peopleExclusionService = new PeopleExclusionService(null) as jest.Mocked<PeopleExclusionService>
-
-    locationDataSyncService = {
-      getLocationDataSyncStatus: jest.fn(),
-    } as unknown as jest.Mocked<LocationDataSyncService>
 
     req = {
       id: 'test-correlation-id',
@@ -87,7 +88,6 @@ describe('PeopleController', () => {
       caseLocationActivityService as unknown as CaseLocationActivityService,
       dateSearchValidationService,
       peopleExclusionService,
-      locationDataSyncService,
     )
   })
 
@@ -214,7 +214,7 @@ describe('PeopleController', () => {
       who: user.username,
       correlationId: 'test-correlation-id',
     })
-    expect(caseLocationActivityService.getPositions).not.toHaveBeenCalled()
+    expect(caseLocationActivityService.getPositionsWithRecency).not.toHaveBeenCalled()
     expect(res.render).toHaveBeenCalledWith(
       'pages/personLocation',
       expect.objectContaining({
@@ -295,12 +295,12 @@ describe('PeopleController', () => {
       },
     ]
     const annotatedPositions = [{ ...positions[0], displayPointNumber: 1 }]
-    caseLocationActivityService.getPositions.mockResolvedValue(positions)
+    caseLocationActivityService.getPositionsWithRecency.mockResolvedValue({ positions, dataRecency: null })
     caseLocationActivityService.annotatePositionsWithDisplayProperties.mockReturnValue(annotatedPositions)
 
     await controller.location(req as Request, res as Response)
 
-    expect(caseLocationActivityService.getPositions).toHaveBeenCalledWith(
+    expect(caseLocationActivityService.getPositionsWithRecency).toHaveBeenCalledWith(
       user.username,
       '41591',
       '2026-01-12T10:00:00.000Z',
@@ -334,11 +334,11 @@ describe('PeopleController', () => {
       start: { date: '02/06/2026', hour: '01', minute: '05' },
       end: { date: '03/06/2026', hour: '02', minute: '06' },
     }
-    caseLocationActivityService.getPositions.mockResolvedValue([])
+    caseLocationActivityService.getPositionsWithRecency.mockResolvedValue({ positions: [], dataRecency: null })
 
     await controller.location(req as Request, res as Response)
 
-    expect(caseLocationActivityService.getPositions).toHaveBeenCalledWith(
+    expect(caseLocationActivityService.getPositionsWithRecency).toHaveBeenCalledWith(
       user.username,
       '41591',
       '2026-06-02T00:05:00.000Z',
@@ -368,7 +368,7 @@ describe('PeopleController', () => {
 
     await controller.location(req as Request, res as Response)
 
-    expect(caseLocationActivityService.getPositions).not.toHaveBeenCalled()
+    expect(caseLocationActivityService.getPositionsWithRecency).not.toHaveBeenCalled()
     expect(peopleExclusionService.getRestrictionZones).not.toHaveBeenCalled()
     expect(res.render).toHaveBeenCalledWith(
       'pages/personLocation',
@@ -400,7 +400,7 @@ describe('PeopleController', () => {
       start: { date: '12/01/2026', hour: '10', minute: '00' },
       end: { date: '14/01/2026', hour: '11', minute: '00' },
     }
-    caseLocationActivityService.getPositions.mockResolvedValue([])
+    caseLocationActivityService.getPositionsWithRecency.mockResolvedValue({ positions: [], dataRecency: null })
 
     await controller.location(req as Request, res as Response)
 
@@ -419,11 +419,9 @@ describe('PeopleController', () => {
       start: { date: '12/01/2026', hour: '10', minute: '00' },
       end: { date: '14/01/2026', hour: '11', minute: '00' },
     }
-    const dataFreshness: ApiLocationDataSyncResponse = { statuses: [], nextToken: null }
     const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
-    caseLocationActivityService.getPositions.mockRejectedValue(new Error('Search service error'))
+    caseLocationActivityService.getPositionsWithRecency.mockRejectedValue(new Error('Search service error'))
     peopleExclusionService.getRestrictionZones.mockResolvedValue({ exclusionZones: [], inclusionZones: [] })
-    locationDataSyncService.getLocationDataSyncStatus.mockResolvedValue(dataFreshness)
 
     await controller.location(req as Request, res as Response)
 
@@ -433,7 +431,6 @@ describe('PeopleController', () => {
         locationAlert: { text: casesLocationLocale.alerts.fetchError },
         exclusionZones: [],
         inclusionZones: [],
-        dataFreshness,
       }),
     )
     expect(consoleErrorSpy).toHaveBeenCalledWith('Error fetching locations:', expect.any(Error))
@@ -449,8 +446,8 @@ describe('PeopleController', () => {
 
     await controller.location(req as Request, res as Response)
 
-    expect(caseLocationActivityService.getPositions).not.toHaveBeenCalled()
-    expect(locationDataSyncService.getLocationDataSyncStatus).toHaveBeenCalledWith(user.username)
+    expect(caseLocationActivityService.getPositionsWithRecency).not.toHaveBeenCalled()
+    expect(caseLocationActivityService.getLatestLocation).not.toHaveBeenCalled()
     expect(peopleExclusionService.getRestrictionZones).not.toHaveBeenCalled()
     expect(res.render).toHaveBeenCalledWith(
       'pages/personLocation',
@@ -465,8 +462,8 @@ describe('PeopleController', () => {
 
     expect(res.redirect).toHaveBeenCalledWith('/people/X31092?redirectTo=%2Fpeople%2FX31092%2Flocations')
     expect(res.render).not.toHaveBeenCalled()
-    expect(locationDataSyncService.getLocationDataSyncStatus).not.toHaveBeenCalled()
-    expect(caseLocationActivityService.getPositions).not.toHaveBeenCalled()
+    expect(caseLocationActivityService.getPositionsWithRecency).not.toHaveBeenCalled()
+    expect(caseLocationActivityService.getLatestLocation).not.toHaveBeenCalled()
     expect(peopleExclusionService.getRestrictionZones).not.toHaveBeenCalled()
   })
 
@@ -477,15 +474,15 @@ describe('PeopleController', () => {
         start: { date: '12/01/2026', hour: '10', minute: '00' },
         end: { date: '14/01/2026', hour: '11', minute: '00' },
       }
-      caseLocationActivityService.getPositions.mockResolvedValue([])
+      caseLocationActivityService.getPositionsWithRecency.mockResolvedValue({ positions: [], dataRecency: null })
     })
 
     it('starts the restriction lookup before the positions request completes', async () => {
       res.locals.enableExclusionZones = true
-      let releasePositions!: (positions: CaseLocationBasePosition[]) => void
-      caseLocationActivityService.getPositions.mockImplementation(
+      let releasePositions!: (result: PositionsWithRecency) => void
+      caseLocationActivityService.getPositionsWithRecency.mockImplementation(
         () =>
-          new Promise<CaseLocationBasePosition[]>(resolve => {
+          new Promise<PositionsWithRecency>(resolve => {
             releasePositions = resolve
           }),
       )
@@ -496,10 +493,10 @@ describe('PeopleController', () => {
         setImmediate(resolve)
       })
 
-      expect(caseLocationActivityService.getPositions).toHaveBeenCalled()
+      expect(caseLocationActivityService.getPositionsWithRecency).toHaveBeenCalled()
       expect(peopleExclusionService.getRestrictionZones).toHaveBeenCalled()
 
-      releasePositions([])
+      releasePositions({ positions: [], dataRecency: null })
       await locationRequest
     })
 
@@ -566,9 +563,7 @@ describe('PeopleController', () => {
           tagStatus: null,
         },
       ]
-      const dataFreshness: ApiLocationDataSyncResponse = { statuses: [], nextToken: null }
-      caseLocationActivityService.getPositions.mockResolvedValue(positions)
-      locationDataSyncService.getLocationDataSyncStatus.mockResolvedValue(dataFreshness)
+      caseLocationActivityService.getPositionsWithRecency.mockResolvedValue({ positions, dataRecency: null })
       peopleExclusionService.getRestrictionZones.mockRejectedValue(new Error('Exclusion service down'))
 
       await controller.location(req as Request, res as Response)
@@ -586,7 +581,6 @@ describe('PeopleController', () => {
         'pages/personLocation',
         expect.objectContaining({
           positions,
-          dataFreshness,
           exclusionZones: null,
           inclusionZones: null,
         }),
@@ -610,163 +604,141 @@ describe('PeopleController', () => {
     })
   })
 
-  describe('data freshness', () => {
+  describe('data recency', () => {
     beforeEach(() => {
       setPersonContext()
       req.query = {
         start: { date: '12/01/2026', hour: '10', minute: '00' },
         end: { date: '14/01/2026', hour: '11', minute: '00' },
       }
-      caseLocationActivityService.getPositions.mockResolvedValue([])
+      caseLocationActivityService.getPositionsWithRecency.mockResolvedValue({ positions: [], dataRecency: null })
     })
 
-    it('fetches data freshness before rendering when there are no search parameters', async () => {
+    it('fetches latest recency when there are no location search parameters', async () => {
       req.query = {}
-      const mockResponse: ApiLocationDataSyncResponse = { statuses: [], nextToken: null }
-      locationDataSyncService.getLocationDataSyncStatus.mockResolvedValue(mockResponse)
+      const timestamp = new Date(Date.now() - 60_000).toISOString()
+      caseLocationActivityService.getLatestLocation.mockResolvedValue({
+        locations: [],
+        dataRecency: { messageCode: 'PERSON_DATA_CURRENT', timestamp },
+      })
 
       await controller.location(req as Request, res as Response)
 
-      expect(locationDataSyncService.getLocationDataSyncStatus).toHaveBeenCalledWith(user.username)
-      expect(caseLocationActivityService.getPositions).not.toHaveBeenCalled()
+      expect(caseLocationActivityService.getLatestLocation).toHaveBeenCalledWith(user.username, '41591', 'X31092')
+      expect(caseLocationActivityService.getPositionsWithRecency).not.toHaveBeenCalled()
       expect(res.render).toHaveBeenCalledWith(
         'pages/personLocation',
-        expect.objectContaining({ dataFreshness: mockResponse }),
+        expect.objectContaining({
+          dataRecencyState: 'current',
+          dataRecencyLatestDate: expect.any(String),
+          dataRecencyLatestTime: expect.any(String),
+        }),
       )
-      expect(locationDataSyncService.getLocationDataSyncStatus.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(caseLocationActivityService.getLatestLocation.mock.invocationCallOrder[0]).toBeLessThan(
         (res.render as jest.Mock).mock.invocationCallOrder[0],
       )
     })
 
-    it('runs data freshness, positions and restriction zones before any request completes', async () => {
-      res.locals.enableExclusionZones = true
-      let releasePositions!: (positions: CaseLocationBasePosition[]) => void
-      let releaseZones!: (result: { exclusionZones: never[]; inclusionZones: never[] }) => void
-      let releaseDataFreshness!: (response: ApiLocationDataSyncResponse) => void
-
-      caseLocationActivityService.getPositions.mockImplementation(
-        () =>
-          new Promise<CaseLocationBasePosition[]>(resolve => {
-            releasePositions = resolve
-          }),
-      )
-      peopleExclusionService.getRestrictionZones.mockImplementation(
-        () =>
-          new Promise(resolve => {
-            releaseZones = resolve
-          }),
-      )
-      locationDataSyncService.getLocationDataSyncStatus.mockImplementation(
-        () =>
-          new Promise(resolve => {
-            releaseDataFreshness = resolve
-          }),
-      )
-
-      const locationRequest = controller.location(req as Request, res as Response)
-      await new Promise<void>(resolve => {
-        setImmediate(resolve)
+    it('uses recency from the location search response without calling the cached endpoint', async () => {
+      const timestamp = new Date(Date.now() - 60_000).toISOString()
+      caseLocationActivityService.getPositionsWithRecency.mockResolvedValue({
+        positions: [],
+        dataRecency: { messageCode: 'PERSON_DATA_CURRENT', timestamp },
       })
-
-      expect(locationDataSyncService.getLocationDataSyncStatus).toHaveBeenCalledWith(user.username)
-      expect(caseLocationActivityService.getPositions).toHaveBeenCalled()
-      expect(peopleExclusionService.getRestrictionZones).toHaveBeenCalled()
-
-      releasePositions([])
-      releaseZones({ exclusionZones: [], inclusionZones: [] })
-      await new Promise<void>(resolve => {
-        setImmediate(resolve)
-      })
-      expect(res.render).not.toHaveBeenCalled()
-
-      releaseDataFreshness({ statuses: [], nextToken: null })
-      await locationRequest
-    })
-
-    it('fetches data freshness status and passes it to the view', async () => {
-      const mockResponse: ApiLocationDataSyncResponse = {
-        statuses: [
-          {
-            code: 'DATA_OUT_OF_SYNC',
-            description: 'Data out of sync',
-            latestPosition: '2026-08-28T14:54:25Z',
-          },
-        ],
-        nextToken: null,
-      }
-      locationDataSyncService.getLocationDataSyncStatus.mockResolvedValue(mockResponse)
 
       await controller.location(req as Request, res as Response)
 
-      expect(locationDataSyncService.getLocationDataSyncStatus).toHaveBeenCalledWith(user.username)
+      expect(caseLocationActivityService.getLatestLocation).not.toHaveBeenCalled()
+      expect(res.render).toHaveBeenCalledWith(
+        'pages/personLocation',
+        expect.objectContaining({ dataRecencyState: 'current' }),
+      )
+    })
+
+    it('marks current-coded data as delayed when its timestamp is outside the 15-minute window', async () => {
+      caseLocationActivityService.getPositionsWithRecency.mockResolvedValue({
+        positions: [],
+        dataRecency: {
+          messageCode: 'PERSON_DATA_CURRENT',
+          timestamp: new Date(Date.now() - 16 * 60 * 1000).toISOString(),
+        },
+      })
+
+      await controller.location(req as Request, res as Response)
+
       expect(res.render).toHaveBeenCalledWith(
         'pages/personLocation',
         expect.objectContaining({
-          dataFreshness: mockResponse,
-          isDataFreshnessError: false,
-          dataFreshnessLatestDate: '28 August 2026',
-          dataFreshnessLatestTime: '15:54',
+          dataRecencyState: 'person-delayed',
         }),
       )
     })
 
-    it('handles service errors gracefully when fetching data freshness fails', async () => {
+    it.each([
+      ['PERSON_DATA_DELAYED', 'person-delayed'],
+      ['GLOBAL_DATA_DELAYED', 'global-delayed'],
+    ] as const)('maps %s recency to %s', async (messageCode, expectedState) => {
+      caseLocationActivityService.getPositionsWithRecency.mockResolvedValue({
+        positions: [],
+        dataRecency: { messageCode, timestamp: new Date().toISOString() },
+      })
+
+      await controller.location(req as Request, res as Response)
+
+      expect(res.render).toHaveBeenCalledWith(
+        'pages/personLocation',
+        expect.objectContaining({ dataRecencyState: expectedState }),
+      )
+    })
+
+    it('uses fallback messaging when latest recency is unavailable', async () => {
+      req.query = {}
       const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
-      locationDataSyncService.getLocationDataSyncStatus.mockRejectedValue(new Error('Data sync service down'))
+      caseLocationActivityService.getLatestLocation.mockRejectedValue(new Error('Recency service down'))
 
       await controller.location(req as Request, res as Response)
 
-      expect(locationDataSyncService.getLocationDataSyncStatus).toHaveBeenCalledWith(user.username)
-      expect(consoleErrorSpy).toHaveBeenCalledWith('Error fetching data freshness:', expect.any(Error))
+      expect(caseLocationActivityService.getLatestLocation).toHaveBeenCalledWith(user.username, '41591', 'X31092')
+      expect(consoleErrorSpy).toHaveBeenCalledWith('Error fetching data recency:', expect.any(Error))
       expect(res.render).toHaveBeenCalledWith(
         'pages/personLocation',
-        expect.objectContaining({
-          dataFreshness: null,
-          isDataFreshnessError: true,
-        }),
+        expect.objectContaining({ dataRecencyState: null }),
       )
 
       consoleErrorSpy.mockRestore()
     })
 
-    it('still renders locations and search results when data freshness fetch fails', async () => {
-      const positions: CaseLocationBasePosition[] = [
-        {
-          positionId: 1,
-          latitude: 51.5,
-          longitude: -0.1,
-          precision: 10,
-          speed: 0,
-          direction: 0,
-          timestamp: '2026-01-12T10:00:00.000Z',
-          geolocationMechanism: 'GPS',
-          sequenceNumber: 1,
-          deviceId: null,
-          hdop: null,
-          geometry: null,
-          satellite: null,
-          lbs: null,
-          gpsDate: '2026-01-12T10:00:00.000Z',
-          tagStatus: null,
-        },
-      ]
-      caseLocationActivityService.getPositions.mockResolvedValue(positions)
-      caseLocationActivityService.annotatePositionsWithDisplayProperties.mockReturnValue([
-        { ...positions[0], displayPointNumber: 1 },
-      ])
-      locationDataSyncService.getLocationDataSyncStatus.mockRejectedValue(new Error('Data sync service down'))
-      jest.spyOn(console, 'error').mockImplementation()
+    it('uses fallback messaging when the latest-location cache has no timestamp', async () => {
+      req.query = {}
+      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
+      caseLocationActivityService.getLatestLocation.mockRejectedValue(
+        Object.assign(new Error('No cached location timestamp'), { status: 404 }),
+      )
 
       await controller.location(req as Request, res as Response)
 
       expect(res.render).toHaveBeenCalledWith(
         'pages/personLocation',
+        expect.objectContaining({ dataRecencyState: null }),
+      )
+      expect(consoleErrorSpy).not.toHaveBeenCalled()
+      consoleErrorSpy.mockRestore()
+    })
+
+    it('does not request cached recency when the location search fails', async () => {
+      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
+      caseLocationActivityService.getPositionsWithRecency.mockRejectedValue(new Error('Location service down'))
+      await controller.location(req as Request, res as Response)
+
+      expect(caseLocationActivityService.getLatestLocation).not.toHaveBeenCalled()
+      expect(res.render).toHaveBeenCalledWith(
+        'pages/personLocation',
         expect.objectContaining({
-          isDataFreshnessError: true,
           hasSearched: true,
-          positions: [{ ...positions[0], displayPointNumber: 1 }],
+          dataRecencyState: null,
         }),
       )
+      consoleErrorSpy.mockRestore()
     })
   })
 })
