@@ -48,6 +48,8 @@ export function initialiseAppInsights(): void {
 
     const appInsights = setup()
       .setDistributedTracingMode(DistributedTracingModes.AI_AND_W3C)
+      // Collect console output as well as bunyan, e.g. the Ordnance Survey map proxy logs with console.error
+      .setAutoCollectConsole(true, true)
       .enableWebInstrumentation(true)
 
     appInsights.start()

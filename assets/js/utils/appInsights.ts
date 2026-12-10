@@ -14,6 +14,13 @@ declare global {
   }
 }
 
+let appInsightsInstance: ApplicationInsights | undefined
+
+const trackEvent = (name: string, properties: Record<string, unknown> = {}): void => {
+  console.warn(`[telemetry] ${name}`, properties)
+  appInsightsInstance?.trackEvent({ name, properties })
+}
+
 document.initialiseTelemetry = (applicationInsightsConnectionString, applicationInsightsRoleName, userName) => {
   if (!applicationInsightsConnectionString) {
     console.log('AppInsights not configured')
@@ -55,6 +62,7 @@ document.initialiseTelemetry = (applicationInsightsConnectionString, application
       disableXhr: true,
       connectionString: applicationInsightsConnectionString,
       autoTrackPageVisitTime: true,
+      enableUnhandledPromiseRejectionTracking: true,
       extensions: [clickPluginInstance],
       extensionConfig: {
         [clickPluginInstance.identifier]: clickPluginConfig,
@@ -68,7 +76,10 @@ document.initialiseTelemetry = (applicationInsightsConnectionString, application
   }
 
   appInsights.loadAppInsights()
+  appInsightsInstance = appInsights
   appInsights.addTelemetryInitializer(telemetryInitializer)
   appInsights.trackPageView()
   appInsights.trackEvent({ name: 'screenSize', properties: { width: window.innerWidth, height: window.innerHeight } })
 }
+
+export default trackEvent

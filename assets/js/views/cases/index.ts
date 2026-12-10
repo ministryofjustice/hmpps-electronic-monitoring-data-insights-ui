@@ -26,6 +26,11 @@ import isHeatmapVisible from './controls/heatmapGradient'
 import BandedHeatmap from './controls/bandedHeatmap'
 import { buildExclusionZoneFeatures } from '../../utils/exclusionZoneFeatures'
 import MapFullscreenControl, { mapFullscreenStyles } from './controls/mapFullscreenControl'
+import {
+  MAP_INITIALISATION_TIMEOUT_MS,
+  monitorTileLoadErrors,
+  reportMapInitialisationTimeout,
+} from './mapLoadMonitoring'
 
 type MapAdapter = Parameters<ComposableLayer<HeatmapLayer>['attach']>[0]
 type AttachOptions = Parameters<ComposableLayer<HeatmapLayer>['attach']>[1]
@@ -230,13 +235,21 @@ const injectShadowFocusStyles = (emMap: EmMap) => {
 const initialiseLocationDataView = () => {
   const mapContainer = queryElement(document, '[data-qa="em-map"]') as HTMLElement
   const emMap = queryElement(mapContainer, 'em-map') as unknown as EmMap
+  const mapSetupStartedAt = Date.now()
+  let initialisationTimeoutReported = false
 
   const setupMap = () => {
     const map = emMap.olMapInstance
     if (!map) {
+      if (!initialisationTimeoutReported && Date.now() - mapSetupStartedAt >= MAP_INITIALISATION_TIMEOUT_MS) {
+        initialisationTimeoutReported = true
+        reportMapInitialisationTimeout()
+      }
       setTimeout(setupMap, 200)
       return
     }
+
+    monitorTileLoadErrors(map)
 
     const updateMapButton = queryElement(document, '#update-map-button') as HTMLButtonElement
     map.on('loadend', () => {
