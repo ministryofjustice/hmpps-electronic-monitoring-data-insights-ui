@@ -18,6 +18,7 @@ import setUpWebSecurity from './middleware/setUpWebSecurity'
 import setUpWebSession from './middleware/setUpWebSession'
 import evaluateFeatureFlags from './middleware/evaluateFeatureFlags'
 import setTechnicalUpdatesBannerVisibility from './middleware/setTechnicalUpdatesBannerVisibility'
+import logOsMapRequests from './middleware/logOsMapRequests'
 
 import routes from './routes'
 import satelliteMapRoutes from './routes/satelliteMap'
@@ -33,6 +34,7 @@ export default function createApp(services: Services): express.Application {
   app.set('trust proxy', 1)
   app.set('port', process.env.PORT || 3000)
 
+  app.use('/os-map', logOsMapRequests())
   app.use(
     emOrdnanceSurveyAuth({
       apiKey: process.env.OS_MAPS_API_KEY!, // from Ordance Survey

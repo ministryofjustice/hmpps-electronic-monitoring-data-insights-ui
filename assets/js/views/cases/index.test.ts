@@ -21,6 +21,7 @@ import * as exclusionZoneFeatures from '../../utils/exclusionZoneFeatures'
 import MapLayersControl from './controls/mapLayersControls'
 import { buildExclusionZoneFeatures } from '../../utils/exclusionZoneFeatures'
 import MapFullscreenControl from './controls/mapFullscreenControl'
+import { reportMapInitialisationTimeout, monitorTileLoadErrors } from './mapLoadMonitoring'
 
 interface MockOlMapInstance {
   addLayer: jest.Mock
@@ -55,6 +56,11 @@ interface MockEmMapWithShadow extends MockEmMapElement {
 }
 
 jest.mock('./controls/mapLayersControls', () => jest.fn().mockImplementation(() => ({})))
+jest.mock('./mapLoadMonitoring', () => ({
+  MAP_INITIALISATION_TIMEOUT_MS: 15000,
+  monitorTileLoadErrors: jest.fn(),
+  reportMapInitialisationTimeout: jest.fn(),
+}))
 jest.mock('../../utils/exclusionZoneFeatures')
 jest.mock('@ministryofjustice/hmpps-electronic-monitoring-components/map', () => ({}))
 jest.mock('@ministryofjustice/hmpps-electronic-monitoring-components/map/layers', () => ({
@@ -370,6 +376,26 @@ describe('initialiseLocationDataView', () => {
     jest.advanceTimersByTime(200)
 
     expect(mockEmMap.dispatchEvent).toHaveBeenCalled()
+    jest.useRealTimers()
+  })
+
+  it('should report once if the map has not initialised within the timeout, and monitor tiles once ready', () => {
+    jest.useFakeTimers()
+
+    mockEmMap.olMapInstance = null
+
+    initialiseLocationDataView()
+    jest.advanceTimersByTime(14800)
+    expect(reportMapInitialisationTimeout).not.toHaveBeenCalled()
+
+    jest.advanceTimersByTime(1000)
+    expect(reportMapInitialisationTimeout).toHaveBeenCalledTimes(1)
+
+    mockEmMap.olMapInstance = mockMap
+    jest.advanceTimersByTime(200)
+
+    expect(reportMapInitialisationTimeout).toHaveBeenCalledTimes(1)
+    expect(monitorTileLoadErrors).toHaveBeenCalledWith(mockMap)
     jest.useRealTimers()
   })
 

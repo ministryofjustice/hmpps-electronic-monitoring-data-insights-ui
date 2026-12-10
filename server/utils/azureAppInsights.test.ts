@@ -24,12 +24,16 @@ jest.mock('applicationinsights', () => ({
   __esModule: true,
 }))
 
+const mockSetAutoCollectConsole = jest.fn()
+
 jest.mock('applicationinsights', () => ({
   __esModule: true,
   setup: jest.fn(() => ({
     setDistributedTracingMode: jest.fn(() => ({
-      enableWebInstrumentation: jest.fn(() => ({
-        start: jest.fn().mockReturnThis(),
+      setAutoCollectConsole: mockSetAutoCollectConsole.mockImplementation(() => ({
+        enableWebInstrumentation: jest.fn(() => ({
+          start: jest.fn().mockReturnThis(),
+        })),
       })),
     })),
   })),
@@ -66,6 +70,10 @@ describe('utils/azureAppInsights', () => {
     it('should log to the console', () => {
       initialiseAppInsights()
       expect(consoleLogSpy).toHaveBeenCalledWith('Enabling azure application insights')
+    })
+    it('should collect console logs so third-party console.error output is captured', () => {
+      initialiseAppInsights()
+      expect(mockSetAutoCollectConsole).toHaveBeenCalledWith(true, true)
     })
   })
 
