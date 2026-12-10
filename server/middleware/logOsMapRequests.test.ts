@@ -1,3 +1,4 @@
+import type { AddressInfo } from 'net'
 import express from 'express'
 import request from 'supertest'
 import logger from '../../logger'
@@ -60,14 +61,26 @@ describe('logOsMapRequests', () => {
     const app = buildApp(() => {
       // simulate the proxy hanging, e.g. when fetching the OS token rejects outside a try/catch
     })
-
-    await expect(request(app).get('/os-map/vector/tiles/7/1/2.pbf').timeout(50)).rejects.toThrow()
-    await new Promise(resolve => {
-      setTimeout(resolve, 20)
+    const server = app.listen(0)
+    const warned = new Promise<void>(resolve => {
+      jest.mocked(logger.warn).mockImplementation(() => resolve())
     })
 
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.stringMatching(/^OS map request closed before a response was sent after \d+ms: GET \/os-map/),
-    )
+    try {
+      const { port } = server.address() as AddressInfo
+      await expect(
+        request(`http://127.0.0.1:${port}`).get('/os-map/vector/tiles/7/1/2.pbf').timeout(50),
+      ).rejects.toThrow()
+      await warned
+
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.stringMatching(/^OS map request closed before a response was sent after \d+ms: GET \/os-map/),
+      )
+    } finally {
+      server.closeAllConnections()
+      await new Promise(resolve => {
+        server.close(resolve)
+      })
+    }
   })
 })
