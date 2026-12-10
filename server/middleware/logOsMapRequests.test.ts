@@ -1,5 +1,4 @@
-import http from 'http'
-import type { AddressInfo } from 'net'
+import net, { type AddressInfo } from 'net'
 import express from 'express'
 import request from 'supertest'
 import logger from '../../logger'
@@ -75,12 +74,15 @@ describe('logOsMapRequests', () => {
         server.once('listening', resolve)
       })
       const { port } = server.address() as AddressInfo
-      const clientRequest = http.get(`http://127.0.0.1:${port}/os-map/vector/tiles/7/1/2.pbf`)
-      clientRequest.on('error', () => undefined)
+      // Raw socket rather than an HTTP client, which other test suites may have patched (e.g. MSW)
+      const socket = net.connect(port, '127.0.0.1', () => {
+        socket.write('GET /os-map/vector/tiles/7/1/2.pbf HTTP/1.1\r\nHost: localhost\r\n\r\n')
+      })
+      socket.on('error', () => undefined)
 
       // Only disconnect once the server has the request, so the test doesn't depend on timing
       await handlerReached
-      clientRequest.destroy()
+      socket.destroy()
       await warned
 
       expect(logger.warn).toHaveBeenCalledWith(
