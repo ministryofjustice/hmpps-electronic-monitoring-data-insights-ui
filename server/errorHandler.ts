@@ -74,9 +74,6 @@ const getErrorContent = (error: ApiError): ErrorContent | undefined => {
       return interpolate(errorMessages.PERSON_NO_LOCATION_MONITORING, {
         enforceableConditions: metadata.enforceableConditions,
       })
-    case 'PERSON_NOT_TRIAL_REGION':
-      if (typeof metadata.region !== 'string') return undefined
-      return interpolate(errorMessages.PERSON_NOT_TRIAL_REGION, { region: metadata.region })
     default:
       return undefined
   }
