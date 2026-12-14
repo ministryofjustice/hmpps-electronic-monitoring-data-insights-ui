@@ -1,7 +1,8 @@
-import type { Express, Request, Response } from 'express'
+import express, { type Express, type Request, type Response } from 'express'
 import request from 'supertest'
 import createErrorHandler from './errorHandler'
 import { appWithAllRoutes } from './routes/testutils/appSetup'
+import nunjucksSetup from './utils/nunjucksSetup'
 
 let app: Express
 
@@ -76,11 +77,6 @@ describe('API errors with a userMessage', () => {
       { enforceableConditions: 'Curfew, Exclusion' },
       'This case is available to view, however EMS does not have a location monitoring condition recorded as part of their GPS tag requirement.',
     ],
-    [
-      'PERSON_NOT_TRIAL_REGION',
-      { region: 'Probation North West' },
-      'This case is available to view, however EMS have recorded this person as being in Probation North West which is not currently part of the EMDI pilot.',
-    ],
   ])('should use the localized content for %s', (code, metadata, title) => {
     const error = Object.assign(new Error('boom'), { status: 404, data: { code, metadata, userMessage } })
     const res = { locals: {}, redirect: jest.fn(), status: jest.fn(), render: jest.fn() } as unknown as Response
@@ -91,6 +87,43 @@ describe('API errors with a userMessage', () => {
     expect(res.locals.errorContent).toBeDefined()
     expect(res.status).toHaveBeenCalledWith(404)
     expect(res.render).toHaveBeenCalledWith('pages/error')
+  })
+
+  it.each([
+    [
+      'PERSON_NO_LOCATION_MONITORING',
+      { enforceableConditions: 'Curfew, Exclusion' },
+      [
+        ['East Midlands', 'emps.electronicmonitoringqueries@justice.gov.uk'],
+        ['East of England', 'EoEPS.EMSRegional@justice.gov.uk'],
+        ['Greater Manchester', 'GMElectronicMonitoring@justice.gov.uk'],
+        ['Kent Surrey Sussex (KSS)', 'KSS.ElectronicMonitoring@justice.gov.uk'],
+        ['London', 'LondonPS.EMQueries@justice.gov.uk'],
+        ['North-East', 'NEPS.EMenquiries@justice.gov.uk'],
+        ['North-West', 'NWPS.EM@justice.gov.uk'],
+        ['South Central', 'scps.electronicmon@justice.gov.uk'],
+        ['South-West', 'sSWPS.ElectronicMonitoring@justice.gov.uk'],
+        ['Wales', 'ElectronicMonitoringWales@justice.gov.uk'],
+        ['West Midlands', 'WMPS.ElectronicMonitoring@justice.gov.uk'],
+        ['Yorkshire &amp; the Humber (YATH)', 'yathps.ems@justice.gov.uk'],
+      ],
+    ],
+  ])('should render regional contact email links for %s', async (code, metadata, contacts) => {
+    const errorApp = express()
+    nunjucksSetup(errorApp)
+    errorApp.locals.feComponents = { jsIncludes: [], cssIncludes: [], header: '', footer: '' }
+    errorApp.get('/', (req, res, next) => {
+      next(Object.assign(new Error('Not Found'), { status: 404, data: { code, metadata, userMessage } }))
+    })
+    errorApp.use(createErrorHandler(true))
+
+    const response = await request(errorApp).get('/').expect(404).expect('Content-Type', /html/)
+    const links = Array.from(
+      response.text.matchAll(/<li><a class="govuk-link" href="mailto:([^"]+)">(.+?) - ([^<]+)<\/a><\/li>/g),
+      ([, href, name, email]) => [name, email, href],
+    )
+
+    expect(links).toEqual(contacts.map(([name, email]) => [name, email, email]))
   })
 
   it('should include metadata-specific content for position data errors', () => {

@@ -36,21 +36,18 @@
     ],
     "contactIntro": "Contact your regional EM team:",
     "contacts": [
+      { "name": "East Midlands", "email": "emps.electronicmonitoringqueries@justice.gov.uk" },
       { "name": "East of England", "email": "EoEPS.EMSRegional@justice.gov.uk" },
+      { "name": "Greater Manchester", "email": "GMElectronicMonitoring@justice.gov.uk" },
+      { "name": "Kent Surrey Sussex (KSS)", "email": "KSS.ElectronicMonitoring@justice.gov.uk" },
       { "name": "London", "email": "LondonPS.EMQueries@justice.gov.uk" },
-      { "name": "West Midlands", "email": "WMPS.ElectronicMonitoring@justice.gov.uk" }
-    ]
-  },
-  "PERSON_NOT_TRIAL_REGION": {
-    "title": "This case is available to view, however EMS have recorded this person as being in $region which is not currently part of the EMDI pilot.",
-    "paragraphs": [
-      "If you think this region is incorrect, please contact your regional EM team for help in updating this."
-    ],
-    "contactIntro": "Contact your regional EM team:",
-    "contacts": [
-      { "name": "East of England", "email": "EoEPS.EMSRegional@justice.gov.uk" },
-      { "name": "London", "email": "LondonPS.EMQueries@justice.gov.uk" },
-      { "name": "West Midlands", "email": "WMPS.ElectronicMonitoring@justice.gov.uk" }
+      { "name": "North-East", "email": "NEPS.EMenquiries@justice.gov.uk" },
+      { "name": "North-West", "email": "NWPS.EM@justice.gov.uk" },
+      { "name": "South Central", "email": "scps.electronicmon@justice.gov.uk" },
+      { "name": "South-West", "email": "sSWPS.ElectronicMonitoring@justice.gov.uk" },
+      { "name": "Wales", "email": "ElectronicMonitoringWales@justice.gov.uk" },
+      { "name": "West Midlands", "email": "WMPS.ElectronicMonitoring@justice.gov.uk" },
+      { "name": "Yorkshire & the Humber (YATH)", "email": "yathps.ems@justice.gov.uk" }
     ]
   }
 }
