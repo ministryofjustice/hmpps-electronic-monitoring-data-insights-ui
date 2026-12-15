@@ -3,8 +3,8 @@
     "title": "This person could not be found in EMDI",
     "introParagraphs": ["This could be because:"],
     "paragraphs": [
-      "This can sometimes be corrected by EMDI support, who can explain how to add a new identifier to the record.",
-      "Please contact EMDI support using the 'report a problem' link above, and provide the CRN of the case you are trying to view and the Person Not Found error code."
+      "This can sometimes be corrected by EMDI Live Services using the ‘report a problem’ link, who can explain how to add a new identifier into the record.",
+      "Please contact EMDI Live Services using the ‘report a problem’ link and provide the CRN of the case you are trying to view and the Person Not Found error code."
     ],
     "bullets": [
       "The tag has been fitted within the last 48 hours. Please check again the next day.",
@@ -15,10 +15,10 @@
     "title": "No location data can currently be displayed by the tool for this case.",
     "paragraphs": ["The tag itself may still be recording data and EMS may be able to provide access."],
     "notMonitoredParagraphs": [
-      "If the tag was fitted within the last 48 hours, it may not be providing data yet. Please check again the next day. Otherwise, contact EMDI support through the 'report a problem' link above, and provide the CRN of the case you are trying to view and the No Position Data error code so they can investigate."
+      "If the tag has fitted within the last 48 hours, the tag may not be providing data yet, please check again the next day. Otherwise, contact EMDI Live Services using the ‘report a problem’ link and provide the CRN of the case you are trying to view and the No Position Data error code and they can investigate this for you."
     ],
     "monitoredParagraphs": [
-      "To resolve the issue with data displaying in the EMDI tool, contact EMDI support through the 'report a problem' link above, and provide the CRN of the case you are trying to view and the No Position Data error code so they can investigate.",
+      "Please contact EMDI Live Services using the ‘report a problem’ link and provide the CRN of the case you are trying to view and the No Position Data error code and they can investigate this for you.",
       "If you require this information urgently, please escalate your request through EMS."
     ]
   },
@@ -32,7 +32,34 @@
     "title": "This case is available to view, however EMS does not have a location monitoring condition recorded as part of their GPS tag requirement.",
     "paragraphs": [
       "The following conditions are recorded on this case: $enforceableConditions",
-      "If you think this is incorrect, please contact your regional EM team and ask them to add location monitoring as an enforceable condition to the record."
+      "If you think this is incorrect, please contact your regional EM team and ask them to add location monitoring as an enforceable condition to the record.",
+      "East Midlands",
+      "emps.electronicmonitoringqueries@justice.gov.uk",
+      "East Of England",
+      "EOEPS.EMSregional@justice.gov.uk",
+      "Greater Manchester",
+      "GMElectronicMonitoring@justice.gov.uk",
+      "Kent Surrey Sussex (KSS)",
+      "KSS.ElectronicMonitoring@justice.gov.uk",
+      "London",
+      "londonps.emqueries@justice.gov.uk",
+      "North-East",
+      "NEPS.EMenquiries@justice.gov.uk",
+      "North-West",
+      "NWPS.EM@justice.gov.uk",
+      "South Central",
+      "scps.electronicmon@justice.gov.uk",
+      "South-West",
+      "SWPS.ElectronicMonitoring@justice.gov.uk",
+      "Wales",
+      "ElectronicMonitoringWales@justice.gov.uk",
+      "West Midlands",
+      "WMPS.ElectronicMonitoring@justice.gov.uk",
+      "Yorkshire & the Humber (YATH)",
+      "yathps.ems@justice.gov.uk",
+      "East of England -  EoEPS.EMSRegional@justice.gov.uk",
+      "London -  LondonPS.EMQueries@justice.gov.uk",
+      "West Midlands - WMPS.ElectronicMonitoring@justice.gov.uk"
     ],
     "contactIntro": "Contact your regional EM team:",
     "contacts": [
