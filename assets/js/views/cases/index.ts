@@ -31,6 +31,7 @@ import {
   monitorTileLoadErrors,
   reportMapInitialisationTimeout,
 } from './mapLoadMonitoring'
+import { monitorCanvasContextLoss } from './mapContextMonitoring'
 
 type MapAdapter = Parameters<ComposableLayer<HeatmapLayer>['attach']>[0]
 type AttachOptions = Parameters<ComposableLayer<HeatmapLayer>['attach']>[1]
@@ -250,6 +251,7 @@ const initialiseLocationDataView = () => {
     }
 
     monitorTileLoadErrors(map)
+    monitorCanvasContextLoss(map)
 
     const updateMapButton = queryElement(document, '#update-map-button') as HTMLButtonElement
     map.on('loadend', () => {
