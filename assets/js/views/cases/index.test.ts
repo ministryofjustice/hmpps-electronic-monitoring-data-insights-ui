@@ -61,6 +61,7 @@ jest.mock('./mapLoadMonitoring', () => ({
   monitorTileLoadErrors: jest.fn(),
   reportMapInitialisationTimeout: jest.fn(),
 }))
+jest.mock('./mapContextMonitoring', () => ({ monitorCanvasContextLoss: jest.fn() }))
 jest.mock('../../utils/exclusionZoneFeatures')
 jest.mock('@ministryofjustice/hmpps-electronic-monitoring-components/map', () => ({}))
 jest.mock('@ministryofjustice/hmpps-electronic-monitoring-components/map/layers', () => ({
