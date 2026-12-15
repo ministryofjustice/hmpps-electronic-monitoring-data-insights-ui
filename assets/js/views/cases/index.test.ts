@@ -22,6 +22,7 @@ import MapLayersControl from './controls/mapLayersControls'
 import { buildExclusionZoneFeatures } from '../../utils/exclusionZoneFeatures'
 import MapFullscreenControl from './controls/mapFullscreenControl'
 import { reportMapInitialisationTimeout, monitorTileLoadErrors } from './mapLoadMonitoring'
+import { monitorCanvasContextLoss } from './mapContextMonitoring'
 
 interface MockOlMapInstance {
   addLayer: jest.Mock
@@ -397,6 +398,7 @@ describe('initialiseLocationDataView', () => {
 
     expect(reportMapInitialisationTimeout).toHaveBeenCalledTimes(1)
     expect(monitorTileLoadErrors).toHaveBeenCalledWith(mockMap)
+    expect(monitorCanvasContextLoss).toHaveBeenCalledWith(mockMap)
     jest.useRealTimers()
   })
 
