@@ -17,6 +17,7 @@ jest.mock('../../data/hmppsAuditClient')
 export const user: HmppsUser = {
   name: 'FIRST LAST',
   userId: 'id',
+  userUuid: '11111111-2222-3333-4444-555555555555',
   token: 'token',
   username: 'user1',
   displayName: 'First Last',
