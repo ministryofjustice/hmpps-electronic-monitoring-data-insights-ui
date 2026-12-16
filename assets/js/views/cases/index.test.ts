@@ -185,7 +185,7 @@ describe('initialiseLocationDataView', () => {
 
   it('should add a LocationsLayer to the map', () => {
     initialiseLocationDataView()
-    expect(LocationsLayer).toHaveBeenCalled()
+    expect(LocationsLayer).toHaveBeenCalledWith(expect.objectContaining({ title: 'pointsLayer', renderer: 'vector' }))
   })
 
   it('adds the fullscreen button through the map control API', () => {

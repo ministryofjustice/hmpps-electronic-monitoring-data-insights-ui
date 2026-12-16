@@ -281,6 +281,7 @@ const initialiseLocationDataView = () => {
         title: 'pointsLayer',
         positions,
         zIndex: 4,
+        renderer: 'vector',
         style: {
           fill: 'rgba(76, 128, 182, 1)',
           stroke: {
