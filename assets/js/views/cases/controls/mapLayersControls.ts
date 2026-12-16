@@ -33,6 +33,7 @@ interface MapLayersControlOptions {
   exclusionLayer?: BaseLayer
   inclusionLayer?: BaseLayer
   enableHeatmap?: boolean
+  heatmapUnavailable?: boolean
   enableExclusionZones?: boolean
   mapContainer: HTMLElement
   map: EmMap
@@ -210,8 +211,9 @@ export default class MapLayersControl extends Control {
           </div>
         </div>
       </div>`
-          : ``
+          : ''
       }
+      ${opts.heatmapUnavailable ? '<p class="govuk-body govuk-!-margin-bottom-0">Heatmap is unavailable in this browser.</p>' : ''}
       ${
         opts.enableExclusionZones
           ? `  

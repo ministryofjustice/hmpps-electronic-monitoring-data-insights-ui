@@ -14,6 +14,7 @@ import VectorSource from 'ol/source/Vector'
 import VectorLayer from 'ol/layer/Vector'
 import { Interaction } from 'ol/interaction'
 import { Fill, Stroke } from 'ol/style'
+import { getContext } from 'ol/webgl'
 import BandedHeatmap from './controls/bandedHeatmap'
 import initialiseLocationDataView, { bindPointKeyboardNavigation } from './index'
 import * as utils from '../../utils/utils'
@@ -85,6 +86,7 @@ jest.mock('ol/extent', () => ({
   isEmpty: jest.fn(() => true),
 }))
 jest.mock('ol/layer/Vector', () => jest.fn().mockImplementation(() => ({})))
+jest.mock('ol/webgl', () => ({ getContext: jest.fn() }))
 jest.mock('ol/source/Vector', () => jest.fn().mockImplementation(() => ({})))
 jest.mock('ol/Feature', () => jest.fn().mockImplementation(() => ({})))
 jest.mock('./controls/bandedHeatmap', () =>
@@ -117,6 +119,7 @@ describe('initialiseLocationDataView', () => {
   let mockUpdateButton: HTMLButtonElement
 
   beforeEach(() => {
+    jest.mocked(getContext).mockReturnValue(null)
     mockMap = {
       addLayer: jest.fn(),
       addControl: jest.fn(),
@@ -217,8 +220,8 @@ describe('initialiseLocationDataView', () => {
 
     expect(buildExclusionZoneFeatures).toHaveBeenNthCalledWith(1, exclusionZones)
     expect(buildExclusionZoneFeatures).toHaveBeenNthCalledWith(2, inclusionZones)
-    expect(VectorSource).toHaveBeenNthCalledWith(2, { features: exclusionFeatures })
-    expect(VectorSource).toHaveBeenNthCalledWith(3, { features: inclusionFeatures })
+    expect(VectorSource).toHaveBeenNthCalledWith(1, { features: exclusionFeatures })
+    expect(VectorSource).toHaveBeenNthCalledWith(2, { features: inclusionFeatures })
     const exclusionSource = jest.mocked(VectorSource).mock.results.at(-2)?.value
     const inclusionSource = jest.mocked(VectorSource).mock.results.at(-1)?.value
     expect(VectorLayer).toHaveBeenNthCalledWith(1, expect.objectContaining({ source: exclusionSource, visible: true }))
@@ -253,6 +256,12 @@ describe('initialiseLocationDataView', () => {
   })
 
   it('passes activity selections to the heatmap renderer and controls layer visibility', () => {
+    mockMapContainer.dataset.enableHeatmap = 'true'
+    jest.mocked(getContext).mockReturnValue({
+      isContextLost: () => false,
+      getExtension: (): null => null,
+    } as unknown as WebGLRenderingContext)
+
     initialiseLocationDataView()
     const options = jest.mocked(MapLayersControl).mock.calls.at(-1)![0]
     const layer = jest.mocked(BandedHeatmap).mock.results.at(-1)!.value
@@ -285,6 +294,11 @@ describe('initialiseLocationDataView', () => {
   })
 
   it('should initialise custom layers and map controls from the persisted map control state', () => {
+    mockMapContainer.dataset.enableHeatmap = 'true'
+    jest.mocked(getContext).mockReturnValue({
+      isContextLost: () => false,
+      getExtension: (): null => null,
+    } as unknown as WebGLRenderingContext)
     mockMapContainer.dataset.mapControlBaseLayer = 'satellite'
     mockMapContainer.dataset.mapControlTracks = 'false'
     mockMapContainer.dataset.mapControlConfidence = 'true'
@@ -647,6 +661,7 @@ describe('initialiseLocationDataView', () => {
 
       initialiseLocationDataView()
 
+      expect(getContext).not.toHaveBeenCalled()
       expect(MapLayersControl).toHaveBeenCalledWith(
         expect.objectContaining({
           initialState: expect.objectContaining({
@@ -666,9 +681,16 @@ describe('initialiseLocationDataView', () => {
       mockMapContainer.dataset.mapControlInclusion = 'true'
       mockMapContainer.dataset.enableHeatmap = 'true'
       mockMapContainer.dataset.enableExclusionZones = 'true'
+      const loseContext = jest.fn()
+      jest.mocked(getContext).mockReturnValue({
+        isContextLost: () => false,
+        getExtension: () => ({ loseContext }),
+      } as unknown as WebGLRenderingContext)
 
       initialiseLocationDataView()
 
+      expect(loseContext).toHaveBeenCalledTimes(1)
+      expect(BandedHeatmap).toHaveBeenCalledWith(expect.objectContaining({ visible: true }))
       expect(MapLayersControl).toHaveBeenCalledWith(
         expect.objectContaining({
           initialState: expect.objectContaining({
@@ -678,6 +700,26 @@ describe('initialiseLocationDataView', () => {
           }),
           enableHeatmap: true,
           enableExclusionZones: true,
+        }),
+      )
+    })
+
+    it('keeps the Canvas map usable when the requested heatmap cannot get a WebGL context', () => {
+      mockMapContainer.dataset.enableHeatmap = 'true'
+      mockMapContainer.dataset.mapControlHeatmap = 'true'
+
+      initialiseLocationDataView()
+
+      expect(getContext).toHaveBeenCalledTimes(1)
+      expect(BandedHeatmap).not.toHaveBeenCalled()
+      expect(LocationsLayer).toHaveBeenCalledWith(expect.objectContaining({ renderer: 'vector' }))
+      expect(TracksLayer).toHaveBeenCalled()
+      expect(MapLayersControl).toHaveBeenCalledWith(
+        expect.objectContaining({
+          enableHeatmap: false,
+          heatmapUnavailable: true,
+          heatmapLayer: undefined,
+          initialState: expect.objectContaining({ heatmap: false }),
         }),
       )
     })
