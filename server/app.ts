@@ -1,11 +1,11 @@
 import express from 'express'
 import pdsComponents from '@ministryofjustice/hmpps-probation-frontend-components'
 import createError from 'http-errors'
+import { telemetryMiddleware } from '@ministryofjustice/hmpps-azure-telemetry'
 import { emOrdnanceSurveyAuth } from '@ministryofjustice/hmpps-electronic-monitoring-components/map/ordnance-survey-auth'
 
 import nunjucksSetup from './utils/nunjucksSetup'
 import errorHandler from './errorHandler'
-import { appInsightsMiddleware } from './utils/azureAppInsights'
 import authorisationMiddleware from './middleware/authorisationMiddleware'
 
 import setUpAuthentication from './middleware/setUpAuthentication'
@@ -44,7 +44,6 @@ export default function createApp(services: Services): express.Application {
       // cacheExpiry: 3600, // seconds; default is 7 days in production, 0 in dev
     }),
   )
-  app.use(appInsightsMiddleware())
   app.use(setUpHealthChecks(services.applicationInfo as Parameters<typeof setUpHealthChecks>[0]))
   app.use(setUpWebSecurity())
   app.use(setUpWebSession())
@@ -56,6 +55,7 @@ export default function createApp(services: Services): express.Application {
   app.use(authorisationMiddleware(['ROLE_MANAGE_SUPERVISIONS']))
   app.use(setUpCsrf())
   app.use(setUpCurrentUser())
+  app.use(telemetryMiddleware.addUserMetadataToTelemetry())
 
   // Map clients request many tiles for a single page view. Keep these authenticated
   // requests ahead of page-only middleware that calls Flipt and the component API.
