@@ -18,6 +18,7 @@ import { Point } from 'ol/geom'
 import { fromLonLat } from 'ol/proj'
 import { Coordinate } from 'ol/coordinate'
 import { Fill, Stroke, Style } from 'ol/style'
+import { getContext } from 'ol/webgl'
 import { queryElement } from '../../utils/utils'
 import getRotatedDirection from './controls/getRotatedDirection'
 import MapLayersControl, { MapControlInitialState } from './controls/mapLayersControls'
@@ -261,7 +262,10 @@ const initialiseLocationDataView = () => {
     injectShadowFocusStyles(emMap as EmMap)
     map.addControl(new MapFullscreenControl(mapContainer))
     const { positions } = emMap
-    const enableHeatmap = mapContainer.dataset.enableHeatmap === 'true'
+    const heatmapConfigured = mapContainer.dataset.enableHeatmap === 'true'
+    const heatmapContext = heatmapConfigured ? getContext(document.createElement('canvas')) : null
+    const enableHeatmap = heatmapContext !== null && !heatmapContext.isContextLost()
+    heatmapContext?.getExtension('WEBGL_lose_context')?.loseContext()
     const enableExclusionZones = mapContainer.dataset.enableExclusionZones === 'true'
 
     const mapControlState = getInitialMapControlState(mapContainer)
@@ -281,6 +285,7 @@ const initialiseLocationDataView = () => {
         title: 'pointsLayer',
         positions,
         zIndex: 4,
+        renderer: 'vector',
         style: {
           fill: 'rgba(76, 128, 182, 1)',
           stroke: {
@@ -344,27 +349,26 @@ const initialiseLocationDataView = () => {
       },
     })
 
-    const heatmapSource = new VectorSource({
-      features: positions.map(
-        position =>
-          new Feature({
-            geometry: new Point(
-              fromLonLat([(position as TrackPosition).longitude, (position as TrackPosition).latitude]),
+    const olHeatmapLayer = enableHeatmap
+      ? new BandedHeatmap({
+          source: new VectorSource({
+            features: positions.map(
+              position =>
+                new Feature({
+                  geometry: new Point(
+                    fromLonLat([(position as TrackPosition).longitude, (position as TrackPosition).latitude]),
+                  ),
+                }),
             ),
           }),
-      ),
-    })
-
-    const olHeatmapLayer = new BandedHeatmap({
-      source: heatmapSource,
-      blur: 15,
-      radius: 10,
-      visible: mapControlState.heatmap,
-      zIndex: 2,
-    })
-    const heatmapLayer = new ComposableHeatmapLayer(olHeatmapLayer)
-
-    emMap.addLayer(heatmapLayer)
+          blur: 15,
+          radius: 10,
+          visible: mapControlState.heatmap,
+          zIndex: 2,
+        })
+      : undefined
+    const heatmapLayer = olHeatmapLayer ? new ComposableHeatmapLayer(olHeatmapLayer) : undefined
+    if (heatmapLayer) emMap.addLayer(heatmapLayer)
     const parseRestrictionFeatures = (zonesData: string | undefined): Feature[] => {
       if (!zonesData || !enableExclusionZones) return []
 
@@ -426,15 +430,16 @@ const initialiseLocationDataView = () => {
       confidenceLayer,
       numbersLayer,
       heatmapLayer,
-      enableHeatmap: mapContainer.dataset.enableHeatmap === 'true',
+      enableHeatmap,
+      heatmapUnavailable: heatmapConfigured && !enableHeatmap,
       exclusionLayer,
       inclusionLayer,
       enableExclusionZones,
       initialState: mapControlState,
-      onHeatmapLevelsChange: levels => olHeatmapLayer.setLevels(levels),
+      onHeatmapLevelsChange: levels => olHeatmapLayer?.setLevels(levels),
       onChange: state => {
         syncMapControlInputs(state)
-        olHeatmapLayer.setVisible(isHeatmapVisible(state.heatmap, state.heatmapLevels))
+        olHeatmapLayer?.setVisible(isHeatmapVisible(state.heatmap, state.heatmapLevels))
       },
     })
     map.addControl(mapLayersControl)

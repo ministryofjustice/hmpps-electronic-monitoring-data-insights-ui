@@ -363,6 +363,13 @@ describe('MapLayersControl', () => {
       expect(localContainer.querySelector('#mlc-heatmap-content')).toBe(null)
     })
 
+    it('explains why the heatmap controls are unavailable when WebGL is unavailable', () => {
+      const { container } = setupHeatmap({ enableHeatmap: false, heatmapUnavailable: true })
+
+      expect(container.textContent).toContain('Heatmap is unavailable in this browser.')
+      expect(container.querySelector('[data-heatmap-level]')).toBeNull()
+    })
+
     it('does not bind or throw when heatmapLayer is provided but enableHeatmap is false', () => {
       const heatmapNativeLayer = makeNativeLayer()
       const opts = makeOpts(makeMockMap())
