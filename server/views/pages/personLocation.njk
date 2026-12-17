@@ -43,23 +43,28 @@
     </h1>
     <h2 class="govuk-heading-m">{{ locale.title }} </h2>
 
-    {% if isDataFreshnessError %}
-      {{ mojApiError({
-        attributes: {
-          "data-qa": "data-freshness-error"
-        }
-      }) }}
-    {% elif dataFreshness.statuses.length > 0 %}
-      <p class="govuk-body-m"> 
-        {{ dataFreshnessErrorBanner({
-            text: "There is currently a problem connecting to the trail data. The data was last updated on " + dataFreshnessLatestDate + " at " + dataFreshnessLatestTime + ". <br>After this time, location data will be missing from the map.
+    {% if dataRecencyState == "person-delayed" or dataRecencyState == "global-delayed" %}
+      {% if dataRecencyState == "global-delayed" %}
+        {% set delayedDataIntro = "There is currently a problem connecting to the trail data." %}
+      {% else %}
+        {% set delayedDataIntro = "Location data for this person is currently delayed." %}
+      {% endif %}
+      <p class="govuk-body-m">
+        {{
+          dataFreshnessErrorBanner({
+            text: delayedDataIntro + " The data was last updated on " + dataRecencyLatestDate + " at " + dataRecencyLatestTime + ". <br>After this time, location data will be missing from the map.
             <br><br>
             The tag is still recording. When the delay is resolved, all trail data will be available to search."
-          })  
+          })
         }}
       </p>
-    {% else %}  
-       {% include "partials/dataRecency.njk" %}
+    {% elif dataRecencyState == "current" %}
+      <p class="govuk-body-m">
+        Service data is updated every 15 minutes. The latest data was received on {{ dataRecencyLatestDate }} at
+        {{ dataRecencyLatestTime }}.
+      </p>
+    {% else %}
+      <p class="govuk-body-m" data-qa="data-recency-unavailable">Data recency information is currently unavailable.</p>
     {% endif %}
 
     <div class="map-workspace" data-map-workspace>

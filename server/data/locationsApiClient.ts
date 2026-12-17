@@ -22,6 +22,18 @@ export type ApiLocation = {
 export type ApiLocationsResponse = {
   locations: ApiLocation[]
   nextToken: string | null
+  dataRecency?: ApiDataRecency | null
+}
+
+export type ApiDataRecency = {
+  messageCode: 'PERSON_DATA_CURRENT' | 'PERSON_DATA_DELAYED' | 'GLOBAL_DATA_DELAYED'
+  timestamp: string | null
+}
+
+export type ApiLatestLocationResponse = {
+  locations: ApiLocation[]
+  latestPositionGpsDate?: string | null
+  dataRecency?: ApiDataRecency | null
 }
 
 export type GetLocationsOptions = {
@@ -60,6 +72,16 @@ export default class LocationsApiClient extends RestClient {
     return this.get<ApiLocation[]>(
       {
         path: `/people/${personIdentifier}/locations/${positionId}`,
+      },
+      asSystem(username),
+    )
+  }
+
+  async getLatestLocation(username: string, personIdentifier: string, crn: string): Promise<ApiLatestLocationResponse> {
+    return this.get<ApiLatestLocationResponse>(
+      {
+        path: `/people/${personIdentifier}/locations/latest`,
+        query: { crn },
       },
       asSystem(username),
     )

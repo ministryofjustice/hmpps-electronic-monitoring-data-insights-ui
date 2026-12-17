@@ -1,6 +1,6 @@
 import LocationsService, { type Location, type LocationsResult } from './locationsService'
 import type LocationsApiClient from '../data/locationsApiClient'
-import type { ApiLocation } from '../data/locationsApiClient'
+import type { ApiLatestLocationResponse, ApiLocation } from '../data/locationsApiClient'
 
 describe('LocationsService', () => {
   const username = 'user1'
@@ -49,6 +49,7 @@ describe('LocationsService', () => {
     locationsApiClient = {
       getLocations: jest.fn(),
       getLocation: jest.fn(),
+      getLatestLocation: jest.fn(),
     } as unknown as jest.Mocked<LocationsApiClient>
 
     locationsService = new LocationsService(locationsApiClient)
@@ -59,6 +60,7 @@ describe('LocationsService', () => {
       locationsApiClient.getLocations.mockResolvedValue({
         locations: [apiLocation],
         nextToken,
+        dataRecency: { messageCode: 'PERSON_DATA_CURRENT', timestamp: '2026-03-24T12:00:00Z' },
       })
 
       const result = await locationsService.getLocations(username, personIdentifier, from, to, { nextToken })
@@ -66,6 +68,7 @@ describe('LocationsService', () => {
       expect(result).toEqual<LocationsResult>({
         locations: [mappedLocation],
         nextToken,
+        dataRecency: { messageCode: 'PERSON_DATA_CURRENT', timestamp: '2026-03-24T12:00:00Z' },
       })
       expect(locationsApiClient.getLocations).toHaveBeenCalledWith(username, personIdentifier, from, to, { nextToken })
     })
@@ -79,6 +82,24 @@ describe('LocationsService', () => {
 
       expect(result).toEqual([mappedLocation])
       expect(locationsApiClient.getLocation).toHaveBeenCalledWith(username, personIdentifier, positionId)
+    })
+  })
+
+  describe('getLatestLocation', () => {
+    it('passes through the latest location response including recency metadata', async () => {
+      const response: ApiLatestLocationResponse = {
+        locations: [],
+        dataRecency: {
+          messageCode: 'PERSON_DATA_DELAYED',
+          timestamp: '2026-03-24T12:00:00Z',
+        },
+      }
+      locationsApiClient.getLatestLocation.mockResolvedValue(response)
+
+      const result = await locationsService.getLatestLocation(username, personIdentifier, 'X31092')
+
+      expect(result).toEqual(response)
+      expect(locationsApiClient.getLatestLocation).toHaveBeenCalledWith(username, personIdentifier, 'X31092')
     })
   })
 })

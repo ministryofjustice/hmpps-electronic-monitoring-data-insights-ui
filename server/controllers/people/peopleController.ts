@@ -19,11 +19,13 @@ import {
 import casesLocationLocale from '../cases/cases-location.locale.json'
 import { defaultLocationMapControls, heatmapLevelKeys, LocationMapControls } from '../../types/locationMapControls'
 import PeopleExclusionService from '../../services/peopleExclusionService'
-import LocationDataSyncService from '../../services/locationDataSyncService'
-import { ApiLocationDataSyncResponse } from '../../data/locationDataSyncApiClient'
+import type { ApiDataRecency } from '../../data/locationsApiClient'
 import type { RestrictionZonesResult } from '../../data/peopleExclusionApiClient'
 
+const DATA_RECENCY_WINDOW_MS = 15 * 60 * 1000
+
 type SelectedPersonContext = session.SessionData['peopleSelection'][string]
+type DataRecencyState = 'current' | 'person-delayed' | 'global-delayed' | null
 
 interface LocationDateFilterFormData {
   date: string
@@ -65,6 +67,24 @@ interface ValidationError {
   highlightOnly?: boolean
 }
 
+const getDataRecencyState = (dataRecency: ApiDataRecency | null, now: number): DataRecencyState => {
+  if (!dataRecency?.timestamp) return null
+
+  const timestamp = Date.parse(dataRecency.timestamp)
+  if (!Number.isFinite(timestamp)) return null
+
+  switch (dataRecency.messageCode) {
+    case 'PERSON_DATA_CURRENT':
+      return now - timestamp >= 0 && now - timestamp <= DATA_RECENCY_WINDOW_MS ? 'current' : 'person-delayed'
+    case 'PERSON_DATA_DELAYED':
+      return 'person-delayed'
+    case 'GLOBAL_DATA_DELAYED':
+      return 'global-delayed'
+    default:
+      return null
+  }
+}
+
 export default class PeopleController {
   constructor(
     private readonly peopleService: PeopleService,
@@ -72,7 +92,6 @@ export default class PeopleController {
     private readonly caseLocationActivityService: CaseLocationActivityService,
     private readonly dateSearchValidationService: DateSearchValidationService,
     private readonly peopleExclusionService: PeopleExclusionService,
-    private readonly locationDataSyncService: LocationDataSyncService,
   ) {}
 
   private conssumeDateFilterState(req: Request): FilterStateProps {
@@ -264,22 +283,10 @@ export default class PeopleController {
     let locationAlert: { text: string } | null = null
     let queryRange = { fromDate: '', toDate: '' }
     let formValues: LocationBuildProps
-    let locationDataSyncResponse: ApiLocationDataSyncResponse | null = null
-    let isDataSyncError = false
-    let locationDataSyncPromiseAwaited = false
+    let dataRecency: ApiDataRecency | null = null
+    let locationsRequested = false
     const mapControls = this.buildLocationMapControls(req)
     const hasQueryParams = req.query.start !== undefined || req.query.end !== undefined
-
-    const locationDataSyncPromise = Promise.resolve()
-      .then(() => this.locationDataSyncService.getLocationDataSyncStatus(res.locals.user.username))
-      .then(response => {
-        locationDataSyncResponse = response
-      })
-      .catch(error => {
-        isDataSyncError = true
-        /* eslint no-console: ["error", { allow: ["warn", "error"] }] */
-        console.error('Error fetching data freshness:', error)
-      })
 
     if (hasQueryParams) {
       hasSearched = true
@@ -321,16 +328,18 @@ export default class PeopleController {
         if (validation.success) {
           if (personContext.personId) {
             const crn = deliusId
+            locationsRequested = true
             const positionsPromise = this.caseLocationActivityService
-              .getPositions(
+              .getPositionsWithRecency(
                 res.locals.user.username,
                 personContext.personId,
                 queryResult.data.fromDate,
                 queryResult.data.toDate,
                 { crn },
               )
-              .then(fetchedPositions => {
-                positions = fetchedPositions
+              .then(result => {
+                positions = result.positions
+                dataRecency = result.dataRecency
                 positionCardData = this.caseLocationActivityService.annotatePositionsWithDisplayProperties(positions)
               })
               .catch(error => {
@@ -349,8 +358,7 @@ export default class PeopleController {
                   })
               : Promise.resolve()
 
-            await Promise.all([locationDataSyncPromise, positionsPromise, restrictionZonesPromise])
-            locationDataSyncPromiseAwaited = true
+            await Promise.all([positionsPromise, restrictionZonesPromise])
           } else {
             locationAlert = { text: casesLocationLocale.alerts.fetchError }
           }
@@ -368,14 +376,30 @@ export default class PeopleController {
       formValues = this.buildDateFilterFormValues(sessionFormData, queryRange)
     }
 
-    if (!locationDataSyncPromiseAwaited) await locationDataSyncPromise
+    // The locations search returns current recency; the cached /latest endpoint is only needed when no search ran.
+    if (personContext.personId && !locationsRequested) {
+      try {
+        const latestLocation = await this.caseLocationActivityService.getLatestLocation(
+          res.locals.user.username,
+          personContext.personId,
+          deliusId,
+        )
+        dataRecency = latestLocation.dataRecency ?? null
+      } catch (error) {
+        if (!(error instanceof Error && 'status' in error && error.status === 404)) {
+          /* eslint no-console: ["error", { allow: ["warn", "error"] }] */
+          console.error('Error fetching data recency:', error)
+        }
+      }
+    }
 
     if (!locationAlert && hasSearched && validationErrors.length === 0 && positions.length === 0) {
       locationAlert = { text: casesLocationLocale.alerts.noResults }
     }
 
     const isMapLoading = hasSearched && positions.length > 0 && !(locationAlert && locationAlert.text)
-    const latestPosition = locationDataSyncResponse?.statuses?.[0]?.latestPosition ?? null
+    const dataRecencyState = getDataRecencyState(dataRecency, Date.now())
+    const dataRecencyTimestamp = dataRecency?.timestamp ?? null
 
     res.render('pages/personLocation', {
       activeNav: 'cases',
@@ -408,10 +432,9 @@ export default class PeopleController {
       currentUrl: encodeURIComponent(String(req.originalUrl)),
       exclusionZones: restrictionZonesResult?.exclusionZones ?? null,
       inclusionZones: restrictionZonesResult?.inclusionZones ?? null,
-      dataFreshness: locationDataSyncResponse,
-      dataFreshnessLatestDate: latestPosition ? formatSyncDate(latestPosition) : null,
-      dataFreshnessLatestTime: latestPosition ? formatSyncTime(latestPosition) : null,
-      isDataFreshnessError: isDataSyncError,
+      dataRecencyState,
+      dataRecencyLatestDate: dataRecencyTimestamp ? formatSyncDate(dataRecencyTimestamp) : null,
+      dataRecencyLatestTime: dataRecencyTimestamp ? formatSyncTime(dataRecencyTimestamp) : null,
     })
   }
 

@@ -1,5 +1,10 @@
 import type LocationsApiClient from '../data/locationsApiClient'
-import type { ApiLocation, GetLocationsOptions } from '../data/locationsApiClient'
+import type {
+  ApiDataRecency,
+  ApiLatestLocationResponse,
+  ApiLocation,
+  GetLocationsOptions,
+} from '../data/locationsApiClient'
 
 export type Location = {
   id: number | null
@@ -20,6 +25,7 @@ export type Location = {
 export type LocationsResult = {
   locations: Location[]
   nextToken: string | null
+  dataRecency: ApiDataRecency | null
 }
 
 export default class LocationsService {
@@ -38,12 +44,17 @@ export default class LocationsService {
     return {
       locations: response.locations.map(location => this.mapLocation(location)),
       nextToken: response.nextToken,
+      dataRecency: response.dataRecency ?? null,
     }
   }
 
   async getLocation(username: string, personIdentifier: string, positionId: string): Promise<Location[]> {
     const locations = await this.locationsApiClient.getLocation(username, personIdentifier, positionId)
     return locations.map(location => this.mapLocation(location))
+  }
+
+  async getLatestLocation(username: string, personIdentifier: string, crn: string): Promise<ApiLatestLocationResponse> {
+    return this.locationsApiClient.getLatestLocation(username, personIdentifier, crn)
   }
 
   private mapLocation(location: ApiLocation): Location {
