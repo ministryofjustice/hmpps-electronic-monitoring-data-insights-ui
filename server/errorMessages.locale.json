@@ -1,4 +1,13 @@
 {
+  "LOW_MATCH_SCORE": {
+    "title": "This case cannot currently be viewed in EMDI",
+    "paragraphs": [
+      "The identifying information recorded in Delius does not closely enough match the identifying information held in the electronic monitoring data.",
+      "To make sure we do not show electronic monitoring information for the wrong person, this case has been hidden from view.",
+      "Please contact EMDI Live Services using the ‘Report a problem’ link and provide the CRN of the case you are trying to view and the Data Matching error code. They can investigate this for you.",
+      "Reference code: LOW_MATCH_SCORE"
+    ]
+  },
   "PERSON_NOT_FOUND": {
     "title": "This person could not be found in EMDI",
     "introParagraphs": ["This could be because:"],

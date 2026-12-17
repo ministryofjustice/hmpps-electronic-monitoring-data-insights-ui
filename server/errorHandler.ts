@@ -22,6 +22,8 @@ type ErrorContent = {
   contacts?: { name: string; email: string }[]
 }
 
+const genericErrorMessage = 'Something went wrong. The error has been logged. Please try again'
+
 // hmpps-rest-client errors carry the HTTP status as responseStatus, superagent/express errors as status
 const getStatus = (error: ApiError): number | undefined => error.responseStatus ?? error.status
 
@@ -52,9 +54,11 @@ const interpolate = (content: ErrorContent, replacements: Record<string, string>
 }
 
 const getErrorContent = (error: ApiError): ErrorContent | undefined => {
-  if (getStatus(error) !== 404) return undefined
-
   const { code, metadata = {} } = getPayload(error)
+
+  if (code === 'LOW_MATCH_SCORE') return errorMessages.LOW_MATCH_SCORE
+
+  if (getStatus(error) !== 404) return undefined
 
   switch (code) {
     case 'PERSON_NOT_FOUND':
@@ -86,8 +90,10 @@ export default function createErrorHandler(production: boolean) {
     const status = getStatus(error)
     const userMessage = getUserMessage(error)
     const errorContent = getErrorContent(error)
+    const { code } = getPayload(error)
+    const hasUnknownErrorCode = typeof code === 'string' && !Object.hasOwn(errorMessages, code)
 
-    if (!userMessage && (status === 401 || status === 403)) {
+    if (!userMessage && !errorContent && (status === 401 || (status === 403 && !hasUnknownErrorCode))) {
       logger.info('Logging user out')
       return res.redirect('/sign-out')
     }
@@ -99,8 +105,9 @@ export default function createErrorHandler(production: boolean) {
       res.locals.errorContent = errorContent
       res.locals.message =
         errorContent?.title ??
-        userMessage ??
-        (production ? 'Something went wrong. The error has been logged. Please try again' : error.message)
+        (hasUnknownErrorCode
+          ? genericErrorMessage
+          : (userMessage ?? (production ? genericErrorMessage : error.message)))
     }
     res.locals.status = status
     res.locals.stack = production ? null : error.stack
