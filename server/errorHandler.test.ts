@@ -3,6 +3,7 @@ import request from 'supertest'
 import createErrorHandler from './errorHandler'
 import { appWithAllRoutes } from './routes/testutils/appSetup'
 import nunjucksSetup from './utils/nunjucksSetup'
+import PeopleService from './services/peopleService'
 
 let app: Express
 
@@ -38,22 +39,96 @@ describe('GET 404', () => {
   })
 })
 
+describe('Hidden records', () => {
+  it.each([403, 404, 409, 422])(
+    'should render the data-matching error without EM data when person lookup returns %s',
+    async responseStatus => {
+      const peopleService = new PeopleService(null)
+      const searchPeople = jest.spyOn(peopleService, 'searchPeople').mockRejectedValue(
+        Object.assign(new Error('Hidden EM record details'), {
+          responseStatus,
+          data: {
+            code: 'LOW_MATCH_SCORE',
+            userMessage: 'Hidden EM record details',
+            metadata: { personName: 'Hidden EM person name' },
+          },
+        }),
+      )
+      const errorApp = appWithAllRoutes({ production: true, services: { peopleService } })
+
+      const response = await request(errorApp)
+        .get('/people/X31092?redirectTo=%2Fpeople%2FX31092%2Flocations')
+        .expect(responseStatus)
+        .expect('Content-Type', /html/)
+
+      expect(searchPeople).toHaveBeenCalledWith('user1', 'X31092')
+      expect(response.text).toContain('<h1>This case cannot currently be viewed in EMDI</h1>')
+      expect(response.text).toContain(
+        'The identifying information recorded in Delius does not closely enough match the identifying information held in the electronic monitoring data.',
+      )
+      expect(response.text).toContain(
+        'To make sure we do not show electronic monitoring information for the wrong person, this case has been hidden from view.',
+      )
+      expect(response.text).toContain(
+        'Please contact EMDI Live Services using the ‘Report a problem’ link and provide the CRN of the case you are trying to view and the Data Matching error code. They can investigate this for you.',
+      )
+      expect(response.text).toContain('Reference code: LOW_MATCH_SCORE')
+      expect(response.text).not.toMatch(/person not found/i)
+      expect(response.text).not.toContain('This person could not be found in EMDI')
+      expect(response.text).not.toContain('Hidden EM record details')
+      expect(response.text).not.toContain('Hidden EM person name')
+      expect(response.headers.location).toBeUndefined()
+    },
+  )
+
+  it('should render the data-matching error without an API userMessage', () => {
+    const error = Object.assign(new Error('Hidden EM record details'), {
+      responseStatus: 403,
+      data: { code: 'LOW_MATCH_SCORE' },
+    })
+    const res = { locals: {}, redirect: jest.fn(), status: jest.fn(), render: jest.fn() } as unknown as Response
+
+    createErrorHandler(true)(error as never, { originalUrl: '/people/X31092' } as Request, res, jest.fn())
+
+    expect(res.redirect).not.toHaveBeenCalled()
+    expect(res.locals.message).toBe('This case cannot currently be viewed in EMDI')
+    expect(res.status).toHaveBeenCalledWith(403)
+    expect(res.render).toHaveBeenCalledWith('pages/error')
+  })
+})
+
 describe('API errors with a userMessage', () => {
   const userMessage =
     'Person exists in EMDI but is associated with region Probation North West which is not trial region.'
 
-  it.each([403, 404])('should render the userMessage for a %s', status => {
-    const handler = createErrorHandler(true)
-    const error = Object.assign(new Error('boom'), { status, data: { code: 'UNRECOGNISED_CODE', userMessage } })
-    const res = { locals: {}, redirect: jest.fn(), status: jest.fn(), render: jest.fn() } as unknown as Response
+  it.each([
+    { status: 403, production: true, apiMessage: userMessage },
+    { status: 404, production: true, apiMessage: userMessage },
+    { status: 422, production: true, apiMessage: userMessage },
+    { status: 404, production: false, apiMessage: userMessage },
+    { status: 403, production: true, apiMessage: undefined },
+  ])(
+    'should render the generic fallback for an unknown code ($status, production=$production, userMessage=$apiMessage)',
+    async ({ status, production, apiMessage }) => {
+      const peopleService = new PeopleService(null)
+      jest.spyOn(peopleService, 'searchPeople').mockRejectedValue(
+        Object.assign(new Error('Unexpected API failure details'), {
+          responseStatus: status,
+          data: { code: 'UNRECOGNISED_CODE', userMessage: apiMessage },
+        }),
+      )
+      const errorApp = appWithAllRoutes({ production, services: { peopleService } })
 
-    handler(error as never, { originalUrl: '/x' } as Request, res, jest.fn())
+      const response = await request(errorApp).get('/people/X31092').expect(status).expect('Content-Type', /html/)
 
-    expect(res.redirect).not.toHaveBeenCalled()
-    expect(res.locals.message).toEqual(userMessage)
-    expect(res.status).toHaveBeenCalledWith(status)
-    expect(res.render).toHaveBeenCalledWith('pages/error')
-  })
+      expect(response.text).toContain('Something went wrong. The error has been logged. Please try again')
+      expect(response.text).not.toContain(userMessage)
+      expect(response.text).not.toContain('Unexpected API failure details')
+      expect(response.text).not.toContain('UNRECOGNISED_CODE')
+      expect(response.text).not.toMatch(/person not found/i)
+      expect(response.headers.location).toBeUndefined()
+    },
+  )
 
   it.each([
     ['PERSON_NOT_FOUND', {}, 'This person could not be found in EMDI'],
@@ -158,7 +233,7 @@ describe('API errors with a userMessage', () => {
   it('should fall back to the API userMessage when required metadata is missing', () => {
     const error = Object.assign(new Error('boom'), {
       status: 404,
-      data: { code: 'PERSON_NOT_TRIAL_REGION', userMessage },
+      data: { code: 'PERSON_NO_LOCATION_MONITORING', userMessage },
     })
     const res = { locals: {}, redirect: jest.fn(), status: jest.fn(), render: jest.fn() } as unknown as Response
 
@@ -178,11 +253,11 @@ describe('API errors with a userMessage', () => {
     expect(res.status).toHaveBeenCalledWith(404)
   })
 
-  it('should render restricted offender error with specific heading and message in paragraph', () => {
+  it.each([undefined, 'UNRECOGNISED_CODE'])('should preserve restricted offender guidance with code %s', code => {
     const restrictedMessage =
       'Forbidden: This is a restricted offender record. Please contact Team: Nuneaton & Rugby Team 2, xxx'
     const handler = createErrorHandler(true)
-    const error = Object.assign(new Error('boom'), { status: 403, data: { userMessage: restrictedMessage } })
+    const error = Object.assign(new Error('boom'), { status: 403, data: { code, userMessage: restrictedMessage } })
     const res = { locals: {}, redirect: jest.fn(), status: jest.fn(), render: jest.fn() } as unknown as Response
 
     handler(error as never, { originalUrl: '/x' } as Request, res, jest.fn())
@@ -198,6 +273,18 @@ describe('API errors with a userMessage', () => {
   it('should still sign out on a 403 without a userMessage', () => {
     const res = { locals: {}, redirect: jest.fn() } as unknown as Response
     handler403(res)
+    expect(res.redirect).toHaveBeenCalledWith('/sign-out')
+  })
+
+  it('should still sign out on a 401 with an unknown error code', () => {
+    const error = Object.assign(new Error('Unauthorised'), {
+      status: 401,
+      data: { code: 'UNRECOGNISED_CODE' },
+    })
+    const res = { locals: {}, redirect: jest.fn() } as unknown as Response
+
+    createErrorHandler(true)(error as never, { originalUrl: '/x' } as Request, res, jest.fn())
+
     expect(res.redirect).toHaveBeenCalledWith('/sign-out')
   })
 })
